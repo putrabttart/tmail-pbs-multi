@@ -1,0 +1,8 @@
+.env*
+.next*
+.git/
+node_modules/
+*.txt
+opencode.json
+.vscode/
+docs/
