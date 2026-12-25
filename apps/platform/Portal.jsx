@@ -4,6 +4,16 @@ import Auth from './Auth';
 import Console from './Console';
 import { supabase } from '@/lib/supabaseClient';
 
+function emailLimitMessage(error) {
+  if (error.code==='over_email_send_rate_limit' || /email rate limit exceeded/i.test(error.message)) {
+    return 'Batas pengiriman email TMail tercapai. Periksa kotak masuk dan folder spam. Jika email belum ada, coba lagi dalam satu jam.';
+  }
+  if (error.status===429 || error.code==='over_request_rate_limit') {
+    return 'Terlalu banyak permintaan. Tunggu beberapa menit sebelum mencoba lagi.';
+  }
+  return null;
+}
+
 export default function Portal({domain,consoleMode=false,signup=false}) {
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
@@ -66,7 +76,11 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
     perform(async()=>{
       setResent(false);
       const {error}=await supabase.auth.resend({type:'signup',email:pendingEmail,options:{emailRedirectTo:window.location.origin+'/login'}});
-      if (error) throw new Error(error.status===429?'Terlalu banyak permintaan. Tunggu beberapa menit sebelum mencoba lagi.':'Email belum dapat dikirim ulang. Coba lagi nanti.');
+      if (error) {
+        const message=emailLimitMessage(error);
+        if (message) setResendAt(Date.now()+60000);
+        throw new Error(message || 'Email belum dapat dikirim ulang. Coba lagi nanti.');
+      }
       setResent(true);
       setResendAt(Date.now()+60000);
     });
@@ -80,6 +94,13 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
       if (!auth) {
         const credentials={email:form.get('email'),password:form.get('password')};
         const {data,error}=signup?await supabase.auth.signUp({...credentials,options:{data:{slug},emailRedirectTo:window.location.origin+'/login'}}):await supabase.auth.signInWithPassword(credentials);
+        if (signup && error) {
+          const message=emailLimitMessage(error);
+          if (message) throw new Error(message);
+          if (error.message?.includes('Error sending confirmation email')) {
+            throw new Error('Email konfirmasi belum dapat dikirim. Coba lagi nanti atau hubungi pengelola TMail.');
+          }
+        }
         if (error?.code==='email_not_confirmed' || (signup && !error && !data.session)) {
           setPendingEmail(credentials.email);
           setResendAt(error?0:Date.now()+60000);
