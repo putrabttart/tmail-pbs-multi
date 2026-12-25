@@ -3,7 +3,9 @@ export default {
     const url = new URL(request.url);
     const suffix = `.${env.PLATFORM_DOMAIN}`;
     const slug = url.hostname.slice(0, -suffix.length);
-    if (!url.hostname.endsWith(suffix) || !/^[a-z0-9-]{1,63}$/.test(slug) || slug === 'console') {
+    const platform = url.hostname.endsWith(suffix);
+    if (url.hostname === env.PLATFORM_DOMAIN || env.PLATFORM_DOMAIN.endsWith(`.${url.hostname}`) ||
+        url.hostname === env.CF_WEB_ORIGIN || (platform && (!/^[a-z0-9-]{1,63}$/.test(slug) || slug === 'console'))) {
       return new Response('Not found', { status: 404 });
     }
     if (url.protocol !== 'https:') {
