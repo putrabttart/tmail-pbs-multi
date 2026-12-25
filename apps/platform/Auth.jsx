@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Brand } from '../Workspace';
 
 function MailArt() {
@@ -26,9 +26,33 @@ function MailArt() {
   </svg>;
 }
 
-export default function Auth({domain,consoleMode,signup,session,error,busy,submit,logout}) {
+function Confirmation({pendingEmail,resend,resendAt,resent,error,busy}) {
+  const [seconds,setSeconds]=useState(0);
+  useEffect(()=>{
+    const update=()=>setSeconds(Math.max(0,Math.ceil((resendAt-Date.now())/1000)));
+    update();
+    if (resendAt<=Date.now()) return;
+    const timer=setInterval(()=>{
+      update();
+      if (Date.now()>=resendAt) clearInterval(timer);
+    },1000);
+    return ()=>clearInterval(timer);
+  },[resendAt]);
+  return <div className="tm-confirm">
+    <i className="bi bi-envelope-check" aria-hidden="true"/>
+    <h1>Periksa email Anda</h1>
+    <p>Untuk mengaktifkan akun, buka email dari TMail di <strong>{pendingEmail}</strong> lalu pilih tombol konfirmasi.</p>
+    <div className="tm-mail-tip">Belum menerima email? Periksa folder spam atau pastikan alamat email Anda benar.</div>
+    {error && <div role="alert" className="alert alert-warning mt-3">{error}</div>}
+    {resent && <div role="status" className="mt-3">Permintaan terkirim. Gunakan tautan terbaru di kotak masuk Anda.</div>}
+    <button type="button" className="tm-primary" onClick={resend} disabled={busy || seconds>0}>{busy?'Mengirim…':seconds?`Kirim ulang dalam ${seconds} detik`:'Kirim ulang email'}</button>
+    <div className="tm-switch">Sudah konfirmasi? <a href="/login">Masuk</a> · <a href="/register">Ganti email</a></div>
+  </div>;
+}
+
+export default function Auth({domain,consoleMode,signup,session,error,busy,submit,logout,...confirmation}) {
   const [shown,setShown]=useState(false);
-  const title=consoleMode?'Konsol super admin':session?'Lanjut ke dashboard':signup?'Buat akun':'Selamat datang kembali';
+  const title=consoleMode?'Konsol super admin':confirmation.confirmed?'Email berhasil dikonfirmasi':session?'Lanjut ke dashboard':signup?'Buat akun':'Selamat datang kembali';
   return <div className="tm-auth">
     <header><Brand/>{session?<button className="tm-secondary" onClick={logout}>Keluar</button>:consoleMode?<span><i className="bi bi-shield-lock me-2"/>Super Admin</span>:<div>{signup?'Sudah punya akun?':'Belum punya akun?'} <a className="tm-secondary" href={signup?'/login':'/register'}>{signup?'Masuk':'Daftar gratis'} <i className="bi bi-arrow-up-right"/></a></div>}</header>
     <main>
@@ -38,7 +62,14 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
         <p>{consoleMode?'Pantau website, atur paket pelanggan, dan tinjau riwayat perubahan.':'Atur domain, buat alias email sementara, dan baca pesan masuk dari satu dashboard.'}</p>
       </section>
       <section className="tm-formbox">
-        <form onSubmit={submit}>
+        {confirmation.confirming ? <div className="tm-confirm">
+          <i className="bi bi-envelope-check" aria-hidden="true"/>
+          <h1>Aktifkan akun TMail</h1>
+          <p>Konfirmasikan alamat email Anda untuk melanjutkan ke pengaturan website.</p>
+          {session && <p>Anda sedang masuk sebagai <strong>{session.user.email}</strong>. Konfirmasi akan beralih ke akun yang menerima tautan ini.</p>}
+          {error && <div role="alert" className="alert alert-warning">{error}</div>}
+          <button type="button" className="tm-primary" disabled={busy} onClick={confirmation.confirmEmail}>{busy?'Mengonfirmasi…':'Konfirmasi dan masuk'}</button>
+        </div> : confirmation.pendingEmail && !session ? <Confirmation {...confirmation} error={error} busy={busy}/> : <form onSubmit={submit}>
           <h1>{title}</h1>
           <p>{session?session.user.email:consoleMode?'Gunakan akun pengelola platform untuk masuk.':signup?'Mulai gratis tanpa kartu kredit. Satu akun untuk satu website.':'Masuk untuk mengelola website email Anda.'}</p>
           {error && <div className="alert alert-warning" role="alert">{error}</div>}
@@ -56,7 +87,7 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
           </>}
           <button className="tm-primary" disabled={busy}>{busy?'Memproses…':signup&&!session?'Daftar dan buat website':consoleMode?'Masuk ke konsol':session?'Buka dashboard':'Masuk'}<i className="bi bi-arrow-right"/></button>
           {!consoleMode && !session && <div className="tm-switch">{signup?'Sudah punya akun?':'Belum punya akun?'} <a href={signup?'/login':'/register'}>{signup?'Masuk':'Daftar gratis'}</a></div>}
-        </form>
+        </form>}
       </section>
     </main>
     <footer className="tm-foot"><span>© {new Date().getFullYear()} TMail</span><span><i className="bi bi-globe2 me-2"/>Bahasa Indonesia</span></footer>

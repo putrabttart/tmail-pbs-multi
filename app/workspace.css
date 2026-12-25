@@ -30,7 +30,10 @@ body { font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif; }
 .tm-intro h2 { color:#0d423f; max-width:560px; }
 .tm-intro p,.tm-formbox p { font-size:15px; line-height:1.75; color:var(--quiet); margin:0; overflow-wrap:anywhere; }
 .tm-intro p { max-width:440px; color:#436665; }
-.tm-formbox form { width:min(100%,420px); }
+.tm-formbox form,.tm-confirm { width:min(100%,420px); }
+.tm-confirm>i { display:inline-grid; place-items:center; background:var(--mint); color:var(--accent); width:58px; height:58px; border-radius:18px; font-size:28px; margin-bottom:20px; }
+.tm-confirm strong { color:var(--ink); }
+.tm-mail-tip { background:var(--wash); border-radius:10px; padding:16px; color:var(--quiet); }
 .tm-formbox p { margin-bottom:32px; }
 .tm-formbox label { display:block; margin:20px 0 8px; font-size:14px; font-weight:700; }
 .tm-field { background:white; display:flex; align-items:center; border:1px solid #cfdade; border-radius:10px; gap:12px; color:#74858f; padding:0 15px; min-height:50px; min-width:0; }
