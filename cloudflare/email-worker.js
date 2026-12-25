@@ -17,7 +17,7 @@ export default {
       reader.releaseLock();
     }
     const response=await fetch(env.APP_WEBHOOK_URL,{
-      method:'POST',redirect:'error',
+      method:'POST',redirect:'manual',
       headers:{'Content-Type':'application/json','X-Webhook-Secret':env.WEBHOOK_SECRET},
       body:JSON.stringify({to:message.to,from:message.from,rawBase64:btoa(binary)})
     });
