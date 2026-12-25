@@ -77,9 +77,6 @@ export default function AdminPage() {
   const [inboxSort, setInboxSort] = useState('latest');
   const [inboxPage, setInboxPage] = useState(1);
 
-  const [domainQuery, setDomainQuery] = useState('');
-  const [domainFilterStatus, setDomainFilterStatus] = useState('all');
-  const [domainPage, setDomainPage] = useState(1);
 
   const [overviewAliasPage, setOverviewAliasPage] = useState(1);
   const [overviewLogPage, setOverviewLogPage] = useState(1);
@@ -182,10 +179,6 @@ export default function AdminPage() {
   useEffect(() => {
     setInboxPage(1);
   }, [inboxAlias, inboxQuery, inboxSort]);
-
-  useEffect(() => {
-    setDomainPage(1);
-  }, [domainQuery, domainFilterStatus]);
 
   useEffect(() => {
     setApiKeyPage(1);
@@ -368,20 +361,6 @@ export default function AdminPage() {
 
   const inboxPagination = useMemo(() => paginateRows(inboxRows, inboxPage, 12), [inboxRows, inboxPage]);
 
-  const domainRows = useMemo(() => {
-    const q = domainQuery.trim().toLowerCase();
-    let rows = [...domains];
-    if (q) {
-      rows = rows.filter((d) => String(d.name || '').toLowerCase().includes(q));
-    }
-    if (domainFilterStatus === 'aktif') rows = rows.filter((d) => d.active !== false);
-    if (domainFilterStatus === 'nonaktif') rows = rows.filter((d) => d.active === false);
-    rows.sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
-    return rows;
-  }, [domains, domainQuery, domainFilterStatus]);
-
-  const domainPagination = useMemo(() => paginateRows(domainRows, domainPage, 15), [domainRows, domainPage]);
-
   const apiKeyRows = useMemo(() => {
     const q = apiKeyQuery.trim().toLowerCase();
     let rows = [...apiKeys];
@@ -426,6 +405,16 @@ export default function AdminPage() {
   const aliasesWithTraffic = aliasRows.filter((a) => (a.totalEmails || 0) > 0).length;
   const inactiveAliases = aliasRows.filter((a) => a.active === false).length;
 
+  const refreshDomains = useCallback(async () => {
+    const data = await fetchWithAdmin('/api/admin/domains');
+    setDomains(data.domains);
+    return data.domains;
+  }, [fetchWithAdmin]);
+
+  const checkDomain = useCallback(name => fetchWithAdmin(`/api/admin/domains/${encodeURIComponent(name)}`, {
+    method: 'PUT', body: JSON.stringify({check:true})
+  }), [fetchWithAdmin]);
+
   async function handleAddDomain(purpose,dedicated) {
     const trimmed = newDomain.trim().toLowerCase();
     if (!trimmed) return;
@@ -435,7 +424,7 @@ export default function AdminPage() {
         body: JSON.stringify({ name: trimmed,purpose,dedicated })
       });
       setNewDomain('');
-      await loadAll();
+      await refreshDomains();
       setToast('Domain berhasil ditambahkan');
     } catch (err) {
       setToast(localizeErrorMessage(err?.message) || 'Gagal menambahkan domain');
@@ -1169,22 +1158,12 @@ export default function AdminPage() {
         )}
 
         {section === 'domains' && (
-          <AdminDomainsSection domains={domains} onCheck={async name=>{
-              try { await fetchWithAdmin('/api/admin/domains/'+encodeURIComponent(name),{method:'PUT',body:JSON.stringify({check:true})}); }
-              catch(e){setToast(e.message);} finally {await loadAll();}
-            }}
-            domainFilterStatus={domainFilterStatus}
-            domainPagination={domainPagination}
-            domainQuery={domainQuery}
-            domainRows={domainRows}
+          <AdminDomainsSection domains={domains} onCheck={checkDomain} refreshDomains={refreshDomains}
             loading={loading}
             newDomain={newDomain}
             onAddDomain={handleAddDomain}
             onRemoveDomain={removeDomain}
             onToggleDomain={toggleDomain}
-            setDomainFilterStatus={setDomainFilterStatus}
-            setDomainPage={setDomainPage}
-            setDomainQuery={setDomainQuery}
             setNewDomain={setNewDomain}
           />
         )}

@@ -105,6 +105,37 @@ body { font-family:'Plus Jakarta Sans Variable',system-ui,sans-serif; }
 .tm-state { display:inline-flex; align-items:center; gap:6px; background:#def6ec; color:#11664f; padding:4px 10px; font-weight:700; border-radius:24px; font-size:12px; }
 .tm-state:before { content:''; width:6px; height:6px; background:currentColor; border-radius:50%; }
 .tm-state.paused { background:#fff1e3; color:#9f4b15; }
+.tm-dns-sync,.tm-dns-time { display:flex; align-items:center; gap:6px; color:var(--quiet); font-size:13px; margin:12px 0; }
+.tm-dns-sync i,.tm-dns-time i { color:var(--accent); font-size:17px; }
+.tm-dns-progress { margin:16px 0; color:var(--ink); }
+.tm-dns-progress ol { display:flex; list-style:none; padding:0; margin:12px 0 16px; gap:6px; }
+.tm-dns-progress li { flex:1; border-top:4px solid var(--line); padding-top:8px; font-size:12px; color:var(--quiet); }
+.tm-dns-progress li i { margin-right:6px; }
+.tm-dns-progress li.done { border-color:var(--accent); }
+.tm-dns-progress li.done i { color:var(--accent); }
+.tm-dns-progress li[aria-current] { color:var(--ink); font-weight:700; border-color:#e49741; }
+.tm-dns-progress li[aria-current] i { color:#cd7514; }
+.tm-dns-progress p { font-size:14px; }
+.tm-dns-table { width:100%; margin-top:14px; border-collapse:separate; border-spacing:0; border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:13px; color:var(--ink); }
+.tm-dns-table caption { caption-side:top; padding:0 0 8px; color:var(--ink); font-weight:700; }
+.tm-dns-table :is(th,td) { padding:12px 14px; }
+.tm-dns-table th { background:color-mix(in srgb,var(--quiet) 7%,transparent); }
+.tm-dns-table tr+tr>*,.tm-dns-table thead+tbody td { border-top:1px solid var(--line); }
+.tm-dns-value { display:flex; justify-content:space-between; align-items:center; gap:10px; }
+.tm-dns-value code,.tm-dns-progress small code { color:var(--ink); font-size:13px; overflow-wrap:anywhere; user-select:all; }
+.tm-dns-value button { display:inline-flex; gap:6px; align-items:center; background:var(--mint); color:#076758; border:0; padding:7px 10px; border-radius:7px; font-size:12px; font-weight:700; flex:none; }
+.tm-dns-value button:hover { background:#caf2e7; }
+@container domain-card (max-width:720px) {
+  .tm-dns-progress ol { flex-direction:column; gap:0; }
+  .tm-dns-progress li { border-top:0; border-left:3px solid var(--line); padding:5px 10px; }
+  .tm-dns-txt thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden; }
+  .tm-dns-table,.tm-dns-table :is(tbody,tr,th,td) { display:block; }
+  .tm-dns-table caption { display:block; padding:12px 14px; }
+  .tm-dns-txt td:before { content:attr(data-label); display:block; color:var(--quiet); font-size:12px; font-weight:700; margin-bottom:4px; }
+  .tm-dns-table th { padding-block:8px; }
+  .tm-dns-time { flex-wrap:wrap; }
+}
+.tm-customer article:has(.tm-dns-progress) { container:domain-card / inline-size; }
 .tm-pages { color:var(--quiet); font-size:12px; gap:7px; }
 .tm-pages span { margin-right:auto; }
 .tm-event { display:flex; align-items:center; gap:14px; }
