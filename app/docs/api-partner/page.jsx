@@ -1,8 +1,9 @@
 import Link from 'next/link';
+import { Brand } from '@/apps/Workspace';
 
 export const metadata = {
-  title: 'Partner API Docs | PBS Mail',
-  description: 'Dokumentasi publik untuk penggunaan Partner API PBS Mail.'
+  title: 'Dokumentasi API Partner | TMail',
+  description: 'Dokumentasi publik API Partner TMail.'
 };
 
 const endpoints = [
@@ -50,19 +51,16 @@ const scopes = [
 
 export default function PartnerApiDocsPage() {
   return (
-    <main className="partner-docs-shell">
+    <div className="partner-docs-shell tm-inbox">
       <style>{`
         .partner-docs-shell {
           min-height: 100vh;
-          background:
-            radial-gradient(circle at top left, rgba(99,102,241,0.16), transparent 34%),
-            radial-gradient(circle at top right, rgba(16,185,129,0.14), transparent 28%),
-            linear-gradient(180deg, #0f172a 0%, #111827 34%, #f8fafc 34%, #f8fafc 100%);
-          color: #0f172a;
+          background: var(--wash);
+          color: var(--ink);
         }
         .partner-docs-hero {
-          color: #fff;
-          padding: 4rem 0 7rem;
+          background: var(--mint);
+          padding: 2.75rem 0;
         }
         .partner-docs-badge {
           display: inline-flex;
@@ -70,62 +68,40 @@ export default function PartnerApiDocsPage() {
           gap: 0.45rem;
           padding: 0.45rem 0.8rem;
           border-radius: 999px;
-          background: rgba(255,255,255,0.12);
-          border: 1px solid rgba(255,255,255,0.18);
+          background: white;
+          border: 1px solid var(--line);
+          color: var(--accent);
           font-size: 0.8rem;
           font-weight: 700;
           letter-spacing: 0.03em;
         }
         .partner-docs-title {
-          font-size: clamp(2.1rem, 5vw, 4rem);
+          font-size: clamp(2rem, 4vw, 3.25rem);
           font-weight: 800;
           line-height: 1.02;
           letter-spacing: -0.04em;
           margin: 1rem 0 1rem;
-          max-width: 12ch;
         }
         .partner-docs-lead {
           max-width: 720px;
-          color: rgba(255,255,255,0.82);
+          color: var(--quiet);
           font-size: 1.02rem;
           line-height: 1.7;
           margin: 0;
         }
         .partner-docs-grid {
-          margin-top: -4rem;
-          padding-bottom: 4rem;
-        }
-        .partner-docs-card {
-          background: #fff;
-          border: 1px solid rgba(15,23,42,0.08);
-          border-radius: 22px;
-          box-shadow: 0 20px 55px rgba(15,23,42,0.08);
-        }
-        .partner-docs-card-inner {
-          padding: 1.5rem;
+          padding: 1.75rem 0 2rem;
         }
         .partner-docs-section {
           background: #fff;
-          border: 1px solid rgba(15,23,42,0.08);
-          border-radius: 22px;
-          box-shadow: 0 20px 55px rgba(15,23,42,0.06);
+          border: 1px solid var(--line);
+          border-radius: 14px;
           padding: 1.5rem;
           margin-bottom: 1.25rem;
         }
         .partner-docs-section h2,
         .partner-docs-section h3 {
           letter-spacing: -0.02em;
-        }
-        .partner-docs-pill {
-          display: inline-flex;
-          align-items: center;
-          gap: 0.45rem;
-          border-radius: 999px;
-          background: #eef2ff;
-          color: #3730a3;
-          padding: 0.4rem 0.75rem;
-          font-size: 0.82rem;
-          font-weight: 700;
         }
         .partner-docs-code {
           background: #0b1220;
@@ -168,64 +144,38 @@ export default function PartnerApiDocsPage() {
         .partner-docs-callout {
           border-radius: 18px;
           padding: 1rem 1rem;
-          background: linear-gradient(135deg, rgba(99,102,241,0.1), rgba(16,185,129,0.1));
-          border: 1px solid rgba(99,102,241,0.16);
+          background: white;
+          border: 1px solid var(--line);
         }
         .partner-docs-list li + li {
           margin-top: 0.55rem;
         }
-        .partner-docs-topbar {
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          gap: 1rem;
-          padding: 1rem 0 0;
-        }
-        .partner-docs-topbar a {
-          color: #fff;
+        .partner-docs-index a {
+          color: var(--accent);
           text-decoration: none;
         }
-        @media (max-width: 991.98px) {
-          .partner-docs-hero {
-            padding-bottom: 5rem;
-          }
-          .partner-docs-grid {
-            margin-top: -3rem;
-          }
+        .partner-docs-index a:hover {
+          text-decoration: underline;
         }
         @media (max-width: 767.98px) {
-          .partner-docs-topbar {
-            flex-wrap: wrap;
-          }
-          .partner-docs-card-inner,
           .partner-docs-section {
             padding: 1.1rem;
           }
         }
       `}</style>
 
+      <header className="tm-bar">
+        <Brand />
+        <Link href="/admin" className="tm-secondary"><i className="bi bi-grid" aria-hidden="true" /> Dashboard</Link>
+      </header>
+      <main>
       <section className="partner-docs-hero">
         <div className="container-xl">
-          <div className="partner-docs-topbar">
-            <div className="partner-docs-badge">
-              <i className="bi bi-file-earmark-text" />
-              Dokumentasi publik
-            </div>
-            <div className="d-flex align-items-center gap-3 flex-wrap">
-              <Link href="/" className="text-white text-decoration-none small fw-semibold">
-                <i className="bi bi-house me-1" />Home
-              </Link>
-              <Link href="/admin" className="text-white text-decoration-none small fw-semibold">
-                <i className="bi bi-shield-lock me-1" />Admin
-              </Link>
-            </div>
-          </div>
-
-          <div className="row align-items-end g-4 mt-3">
+          <div className="row align-items-center g-4">
             <div className="col-12 col-lg-8">
               <p className="partner-docs-badge mb-3">
                 <i className="bi bi-key" />
-                PBS Mail Partner API v1
+                TMail API Partner · v1
               </p>
               <h1 className="partner-docs-title">Dokumentasi API Partner</h1>
               <p className="partner-docs-lead">
@@ -235,15 +185,16 @@ export default function PartnerApiDocsPage() {
               </p>
             </div>
             <div className="col-12 col-lg-4">
-              <div className="partner-docs-callout">
-                <div className="fw-bold mb-2">Ringkasnya</div>
+              <nav className="partner-docs-callout partner-docs-index" aria-label="Daftar isi">
+                <h2 className="h6 fw-bold mb-2">Di halaman ini</h2>
                 <ul className="mb-0 ps-3 small">
-                  <li>Gunakan header <code>x-api-key</code>.</li>
-                  <li>Scope menentukan akses endpoint.</li>
-                  <li>Alias hanya bisa diakses oleh API key pemiliknya.</li>
-                  <li>OTP bisa dipolling sampai batas waktu.</li>
+                  <li><a href="#autentikasi">Autentikasi</a></li>
+                  <li><a href="#hak-akses">Hak akses</a></li>
+                  <li><a href="#endpoint">Daftar endpoint</a></li>
+                  <li><a href="#alur">Alur integrasi</a></li>
+                  <li><a href="#contoh">Contoh kode</a></li>
                 </ul>
-              </div>
+              </nav>
             </div>
           </div>
         </div>
@@ -253,7 +204,7 @@ export default function PartnerApiDocsPage() {
         <div className="container-xl">
           <div className="row g-4">
             <div className="col-12 col-lg-8">
-              <div className="partner-docs-section">
+              <div className="partner-docs-section" id="autentikasi">
                 <div className="partner-docs-kicker">1. Autentikasi</div>
                 <h2 className="h4 mb-3">Header API Key</h2>
                 <p className="mb-3">
@@ -269,7 +220,7 @@ export default function PartnerApiDocsPage() {
                 </ul>
               </div>
 
-              <div className="partner-docs-section">
+              <div className="partner-docs-section" id="hak-akses">
                 <div className="partner-docs-kicker">2. Scope</div>
                 <h2 className="h4 mb-3">Hak akses yang tersedia</h2>
                 <div className="row g-3">
@@ -284,11 +235,11 @@ export default function PartnerApiDocsPage() {
                 </div>
               </div>
 
-              <div className="partner-docs-section">
+              <div className="partner-docs-section" id="endpoint">
                 <div className="partner-docs-kicker">3. Endpoint</div>
                 <h2 className="h4 mb-3">Daftar endpoint partner</h2>
                 <div className="partner-docs-table">
-                  <div className="table-responsive">
+                  <div className="table-responsive" role="region" tabIndex={0} aria-label="Daftar endpoint API Partner">
                     <table className="table table-hover align-middle">
                       <thead>
                         <tr>
@@ -311,7 +262,7 @@ export default function PartnerApiDocsPage() {
                 </div>
               </div>
 
-              <div className="partner-docs-section">
+              <div className="partner-docs-section" id="alur">
                 <div className="partner-docs-kicker">4. Alur Pakai</div>
                 <h2 className="h4 mb-3">Flow integrasi yang disarankan</h2>
                 <ol className="mb-0 partner-docs-list ps-3">
@@ -322,7 +273,7 @@ export default function PartnerApiDocsPage() {
                 </ol>
               </div>
 
-              <div className="partner-docs-section">
+              <div className="partner-docs-section" id="contoh">
                 <div className="partner-docs-kicker">5. Contoh Integrasi</div>
                 <h2 className="h4 mb-3">Contoh di beberapa bahasa umum</h2>
                 <div className="row g-3">
@@ -361,7 +312,7 @@ data = res.json()`}</code></pre>
                   <div className="col-12 col-xl-6">
                     <div className="p-3 rounded-4 border bg-light h-100">
                       <div className="fw-bold mb-2">PHP</div>
-                      <pre className="partner-docs-code mb-0" style={{ fontSize: '0.8rem' }}><code>{`$client = new \GuzzleHttp\Client();
+                      <pre className="partner-docs-code mb-0" style={{ fontSize: '0.8rem' }}><code>{String.raw`$client = new \GuzzleHttp\Client();
 $res = $client->post('https://your-domain.com/api/v1/partner/aliases', [
   'headers' => ['x-api-key' => 'tpk_xxx'],
   'json' => ['localPart' => 'demo123', 'ttlMinutes' => 60],
@@ -403,7 +354,7 @@ defer resp.Body.Close()`}</code></pre>
                       <div className="fw-bold text-danger mb-2">Salah</div>
                       <ul className="mb-0 ps-3 small">
                         <li>Mengirim <code>address</code> penuh dengan domain yang tidak aktif.</li>
-                        <li>Mengubah domain sendiri tanpa memastikan domain itu aktif di PBS.</li>
+                        <li>Mengubah domain sendiri tanpa memastikan domain itu aktif di TMail.</li>
                         <li>Menganggap semua domain bebas jika API key dibatasi domain.</li>
                         <li>Menebak format OTP tanpa membaca response dari server.</li>
                       </ul>
@@ -417,7 +368,7 @@ defer resp.Body.Close()`}</code></pre>
               <div className="partner-docs-section">
                 <div className="partner-docs-kicker">Contoh 1</div>
                 <h3 className="h5 mb-3">Buat alias</h3>
-                <pre className="partner-docs-code"><code>{`curl -X POST https://your-domain.com/api/v1/partner/aliases \
+                 <pre className="partner-docs-code"><code>{String.raw`curl -X POST https://your-domain.com/api/v1/partner/aliases \
   -H "x-api-key: tpk_xxx" \
   -H "content-type: application/json" \
   -d '{
@@ -466,6 +417,8 @@ defer resp.Body.Close()`}</code></pre>
           </div>
         </div>
       </section>
-    </main>
+      </main>
+      <footer className="tm-foot"><span>© {new Date().getFullYear()} TMail</span><span>Dokumentasi API Partner</span></footer>
+    </div>
   );
 }

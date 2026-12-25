@@ -9,8 +9,10 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@supabase/supabase-js": "^2.90.1",
     "bootstrap": "^5.3.3",
+    "bootstrap-icons": "^1.13.2",
     "googleapis": "^166.0.0",
     "mailparser": "^3.9.3",
     "next": "^14.2.4",

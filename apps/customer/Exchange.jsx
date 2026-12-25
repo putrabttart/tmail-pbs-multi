@@ -16,5 +16,12 @@ export default function Exchange({login}) {
         location.replace('/admin');
       }).catch(e=>setError(e.message));
   },[login]);
-  return <main className="container py-5">{error||'Memeriksa sesi…'} <a href={login}>Masuk ulang</a></main>;
+  return <main className="tm-loading">
+    {error ? <div className="tm-card tm-blank">
+      <i className="bi bi-shield-exclamation" aria-hidden="true" />
+      <h1>Sesi tidak dapat dibuka</h1>
+      <p role="alert">{error}</p>
+      <a className="tm-primary" href={login}>Masuk ulang</a>
+    </div> : <p className="mb-0" role="status">Memeriksa sesi…</p>}
+  </main>;
 }

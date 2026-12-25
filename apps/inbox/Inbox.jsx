@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { Brand } from '../Workspace';
 
 const DEFAULT_DOMAIN = '';
 const AUTO_REFRESH_MS = 15000;
@@ -587,6 +588,7 @@ export default function HomePage({ initialAlias = '' }) {
     async function loadDomains() {
       try {
         const res = await fetch('/api/domains');
+        if (!res.ok) throw new Error('Daftar domain tidak dapat dimuat.');
         const data = await res.json();
         const active = (data.domains || []).map((d) => d.name);
         setDomains(active);
@@ -650,15 +652,10 @@ export default function HomePage({ initialAlias = '' }) {
     boxShadow: t.cardShadow, border: `1px solid ${t.border}`,
   };
 
-  if (domainsLoaded && !domains.length) return (
-    <main className="d-flex flex-column align-items-center justify-content-center text-center p-4" style={{minHeight:'100vh',background:t.pageBg}}>
-      <h2>{error || 'Belum ada domain email aktif'}</h2>
-      <p>Pemilik website dapat menambahkan dan memverifikasi domain email di <a href="/admin">dashboard</a>.</p>
-    </main>
-  );
-
+  const noDomains=domainsLoaded && !domains.length;
   return (
-    <div style={{ minHeight: '100vh', background: t.pageBg }}>
+    <div className="tm-inbox" style={{ background: t.pageBg }}>
+      <header className="tm-bar"><Brand/><Link href="/admin" className="tm-secondary"><i className="bi bi-grid" aria-hidden="true"/> Dashboard</Link></header>
       {/* â”€â”€ Inbox item hover style â”€ */}
       <style>{`
         .inbox-msg-item { background: ${t.cardBg}; transition: background 0.15s; }
@@ -687,33 +684,21 @@ export default function HomePage({ initialAlias = '' }) {
       `}</style>
 
       {/* â”€â”€ Gradient Hero â”€ */}
-      <div style={{ background: t.gradient, paddingBottom: '5rem' }}>
+      {noDomains ? <main className="tm-inbox-empty">
+        <div className="tm-card tm-blank">
+          <i className="bi bi-envelope-open" aria-hidden="true" />
+          <h1>{error ? 'Kotak masuk belum bisa dibuka' : 'Belum ada domain email aktif'}</h1>
+          {error ? <>
+            <p role="alert">{error}</p>
+            <button type="button" className="tm-primary" onClick={() => location.reload()}>Muat ulang halaman</button>
+          </> : <>
+            <p>Pemilik website dapat menambahkan dan memverifikasi domain email di dashboard.</p>
+            <Link className="tm-primary" href="/admin">Buka dashboard <i className="bi bi-arrow-right" aria-hidden="true" /></Link>
+          </>}
+        </div>
+      </main> : <main>
+      <div style={{ background: t.gradient, padding: '2.5rem 0 4.6rem' }}>
         <div className="container-xl">
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 0' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <div style={{
-                width: 42, height: 42, background: 'rgba(255,255,255,0.18)',
-                borderRadius: '12px', backdropFilter: 'blur(8px)',
-                border: '1px solid rgba(255,255,255,0.28)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <i className="bi bi-envelope-fill" style={{ color: '#fff', fontSize: '1.05rem' }} />
-              </div>
-              <span style={{ color: '#fff', fontWeight: 800, fontSize: '1.2rem', letterSpacing: '-0.01em' }}>
-                PBS Mail
-              </span>
-            </div>
-            <Link href="/admin" style={{
-              color: 'rgba(255,255,255,0.85)', textDecoration: 'none',
-              fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem',
-              background: 'rgba(255,255,255,0.12)', backdropFilter: 'blur(8px)',
-              border: '1px solid rgba(255,255,255,0.2)', borderRadius: '100px',
-              padding: '0.4rem 0.9rem', fontWeight: 500,
-            }}>
-              <i className="bi bi-gear-fill" />
-              <span className="d-none d-sm-inline">Login</span>
-            </Link>
-          </div>
           <div style={{ textAlign: 'center', padding: '0.25rem 0 1rem', color: '#fff' }}>
             <h1 style={{ fontWeight: 800, fontSize: 'clamp(1.4rem, 5vw, 2.4rem)', marginBottom: '0.5rem', lineHeight: 1.15 }}>
               Email Sementara, Tanpa Ribet
@@ -752,6 +737,7 @@ export default function HomePage({ initialAlias = '' }) {
                   }}
                   className="theme-input"
                   placeholder="alias-kamu"
+                  aria-label="Nama alias email"
                   spellCheck="false"
                 />
                 <span style={{ padding: '0 0.4rem', color: t.textMuted, display: 'flex', alignItems: 'center', fontSize: '1rem' }}>@</span>
@@ -1043,13 +1029,15 @@ export default function HomePage({ initialAlias = '' }) {
             </div>
 
             <p style={{ textAlign: 'center', marginTop: '1.25rem', color: t.textMuted, fontSize: '0.78rem', marginBottom: 0 }}>
-              Auto-refresh setiap {AUTO_REFRESH_MS / 1000} detik &bull; Maks 3 pesan terbaru
+              Diperbarui setiap {AUTO_REFRESH_MS / 1000} detik · Maksimal 3 pesan terbaru
             </p>
           </div>
         </div>
       </div>
 
       {/* â”€â”€ Email Detail Modal â”€ */}
+      </main>}
+
       {detail && (
         <div
           style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', zIndex: 1040, display: 'flex', alignItems: 'flex-start', justifyContent: 'center', padding: '2rem 1rem', overflowY: 'auto' }}
@@ -1128,12 +1116,8 @@ export default function HomePage({ initialAlias = '' }) {
         </div>
       )}
 
-      <footer style={{
-        textAlign: 'center',
-        padding: '1.5rem 1rem 2.5rem',
-        color: t.textMuted,
-        fontSize: '0.85rem'
-      }}>
+      <footer className="tm-foot" style={{color:t.textMuted}}>
+        <span>© {new Date().getFullYear()} TMail</span>
         {/* Notification permission button */}
         {notifPermission === 'default' && (
           <button
@@ -1148,23 +1132,19 @@ export default function HomePage({ initialAlias = '' }) {
             <i className="bi bi-bell" /> Aktifkan notifikasi OTP
           </button>
         )}
-        {notifPermission === 'default' && <br />}
-        Copyright 2026 |{' '}
         <Link
           href="/docs/api-partner"
           className="footer-link"
-          style={{ marginRight: '0.65rem' }}
         >
-          API Partner Docs
+          Dokumentasi API
         </Link>
-        {' | '}
         <a
           href="https://t.me/aryadwinata543"
           target="_blank"
           rel="noreferrer"
           className="footer-link"
         >
-          Mas Arya
+          Kontak pengembang
         </a>
       </footer>
 

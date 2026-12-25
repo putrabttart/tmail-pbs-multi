@@ -17,28 +17,6 @@ export default function AdminOverviewSection({
 }) {
   return (
     <>
-      <div className="admin-guide mb-3">
-        <h6 className="mb-2">Panduan Cepat (Untuk Pengguna Baru)</h6>
-        <div className="admin-guide-grid">
-          <div className="admin-guide-item">
-            <strong>1. Atur Domain</strong>
-            <p className="mb-0">Masuk ke menu Domain, lalu tambahkan domain aktif yang boleh dipakai alias.</p>
-          </div>
-          <div className="admin-guide-item">
-            <strong>2. Buat Alias + Filter</strong>
-            <p className="mb-0">Di menu Alias, isi alamat alias lalu atur filter email agar sesuai kebutuhan.</p>
-          </div>
-          <div className="admin-guide-item">
-            <strong>3. Cek Kotak Masuk</strong>
-            <p className="mb-0">Di menu Kotak Masuk, admin bisa melihat semua email alias tanpa dibatasi filter.</p>
-          </div>
-          <div className="admin-guide-item">
-            <strong>4. Pantau Log</strong>
-            <p className="mb-0">Gunakan menu Log Email untuk audit aktivitas per alias secara cepat.</p>
-          </div>
-        </div>
-      </div>
-
       {loading && !stats ? (
         <div className="admin-kpi-grid">
           {[0, 1, 2, 3, 4].map((idx) => (
@@ -53,33 +31,39 @@ export default function AdminOverviewSection({
         <div className="admin-kpi-grid">
           <article className="admin-kpi-card">
             <div className="admin-kpi-icon bg-primary-subtle text-primary"><i className="bi bi-at" /></div>
-            <p className="admin-kpi-label">Total Alias</p>
+            <p className="admin-kpi-label">Total alias</p>
             <h3 className="admin-kpi-value">{stats?.totalAliases ?? aliasRows.length}</h3>
           </article>
           <article className="admin-kpi-card">
             <div className="admin-kpi-icon bg-success-subtle text-success"><i className="bi bi-envelope-check" /></div>
-            <p className="admin-kpi-label">Log Email Tersimpan</p>
+            <p className="admin-kpi-label">Log tersimpan</p>
             <h3 className="admin-kpi-value">{overviewLatestPagination.total}</h3>
           </article>
           <article className="admin-kpi-card">
             <div className="admin-kpi-icon bg-warning-subtle text-warning"><i className="bi bi-globe2" /></div>
-            <p className="admin-kpi-label">Domain Aktif</p>
+            <p className="admin-kpi-label">Domain aktif</p>
             <h3 className="admin-kpi-value">{activeDomains.length}</h3>
           </article>
           <article className="admin-kpi-card">
             <div className="admin-kpi-icon bg-info-subtle text-info"><i className="bi bi-graph-up-arrow" /></div>
-            <p className="admin-kpi-label">Alias Dengan Trafik</p>
+            <p className="admin-kpi-label">Alias dengan pesan</p>
             <h3 className="admin-kpi-value">{aliasesWithTraffic}</h3>
           </article>
           <article className="admin-kpi-card">
             <div className="admin-kpi-icon bg-danger-subtle text-danger"><i className="bi bi-archive" /></div>
-            <p className="admin-kpi-label">Alias Diarsipkan</p>
+            <p className="admin-kpi-label">Alias diarsipkan</p>
             <h3 className="admin-kpi-value">{inactiveAliases}</h3>
           </article>
         </div>
       )}
 
-      <div className="row g-4 mt-1">
+      <section className="tm-quick tm-card">
+        <h2>{activeDomains.length?'Akses cepat':'Siapkan email pertama Anda'}</h2>
+        <div>{[['domains','globe2','Atur domain','Hubungkan domain email'],['aliases','at','Buat alias','Atur alamat, PIN, dan filter'],['inbox','inbox','Buka kotak masuk','Baca pesan berdasarkan alias']].map(([key,icon,label,hint])=>(
+          <button key={key} onClick={()=>setSection(key)}><i className={'bi bi-'+icon}/><span>{label}<small>{hint}</small></span><i className="bi bi-arrow-up-right"/></button>
+        ))}</div>
+      </section>
+      <div className="row g-3 mt-0">
         <div className="col-12 col-xl-6">
           <div className="admin-panel">
             <div className="admin-panel-header">
@@ -87,7 +71,7 @@ export default function AdminOverviewSection({
               <button className="btn btn-sm btn-outline-primary" onClick={() => setSection('aliases')}>Kelola Alias</button>
             </div>
             {aliasRows.length === 0 ? (
-              <p className="text-muted small mb-0">Belum ada data alias.</p>
+              <p className="text-muted small mb-0">Belum ada alias. Buat alias setelah domain email aktif.</p>
             ) : (
               <>
                 {overviewAliasPagination.total > 0 && (
@@ -129,7 +113,7 @@ export default function AdminOverviewSection({
               <button className="btn btn-sm btn-outline-primary" onClick={() => setSection('logs')}>Lihat Semua Log</button>
             </div>
             {overviewLatestPagination.total === 0 ? (
-              <p className="text-muted small mb-0">Belum ada log email.</p>
+              <p className="text-muted small mb-0">Pesan baru akan muncul di sini setelah email diterima.</p>
             ) : (
               <>
                 {overviewLatestPagination.total > 0 && (

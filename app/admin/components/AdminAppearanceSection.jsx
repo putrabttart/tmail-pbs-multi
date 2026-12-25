@@ -11,7 +11,7 @@ export default function AdminAppearanceSection({ activeTheme, themeLoading, onSa
         <div className="admin-panel">
           <h5 className="mb-1">Tema Halaman Utama</h5>
           <p className="text-muted small mb-4">
-            Pilih tema warna yang akan ditampilkan kepada pengguna di halaman utama PBS Mail.
+            Pilih tema warna yang akan ditampilkan kepada pengguna di halaman utama TMail.
             Perubahan langsung tersimpan dan berlaku untuk semua pengguna.
           </p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '1rem' }}>
@@ -59,7 +59,7 @@ export default function AdminAppearanceSection({ activeTheme, themeLoading, onSa
           <h5 className="mb-3">Pratinjau Warna</h5>
           <div style={{ borderRadius: '12px', overflow: 'hidden', boxShadow: '0 4px 16px rgba(0,0,0,0.1)', border: '1px solid rgba(0,0,0,0.07)' }}>
             <div style={{ background: `linear-gradient(135deg, ${activeThemeDetails.swatches[0]}, ${activeThemeDetails.swatches[1]})`, padding: '1.25rem 1rem', color: '#fff' }}>
-              <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.2rem' }}>PBS Mail</div>
+              <div style={{ fontWeight: 700, fontSize: '0.95rem', marginBottom: '0.2rem' }}>TMail</div>
               <div style={{ opacity: 0.8, fontSize: '0.78rem' }}>Email Sementara, Tanpa Ribet</div>
             </div>
             <div style={{ padding: '1rem', background: '#fff' }}>

@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { Workspace } from '../Workspace';
+
+const menu=[
+  {key:'sites',label:'Website',icon:'bi-window-stack',group:'Platform'},
+  {key:'domains',label:'Domain',icon:'bi-globe2'},
+  {key:'history',label:'Riwayat aktivitas',icon:'bi-clock-history',group:'Pemantauan'}
+];
+
+export default function Console({sites,events,page,load,change,busy,error,session,logout,domain}) {
+  const [section,setSection]=useState('sites');
+  const [query,setQuery]=useState('');
+  const [filter,setFilter]=useState('');
+  const term=query.trim().toLowerCase();
+  const matchingSites=sites.filter(site=>!filter||site.status===filter||site.plan===filter);
+  const matches=(...values)=>values.some(value=>value?.toLowerCase().includes(term));
+  const visible=matchingSites.filter(site=>matches(`${site.slug}.${domain}`,site.email,...site.domains.map(d=>d.name)));
+  const domains=matchingSites.flatMap(site=>site.domains.filter(d=>matches(d.name,site.slug,site.email)).map(d=>({...d,site})));
+  const history=section==='history';
+  const showSites=section==='sites';
+  const metrics=[['Website','bi-window-stack',sites.length],['Aktif','bi-check-circle',sites.filter(s=>s.status==='active').length],['Paket Pro','bi-gem',sites.filter(s=>s.plan==='pro').length],['Domain khusus','bi-globe2',sites.reduce((n,s)=>n+s.domains.length,0)]];
+  return <Workspace admin items={menu} section={section} setSection={setSection} email={session.user.email} logout={logout} refresh={()=>load(page)} busy={busy}>
+    <div className="tm-heading"><div><h1>{history?'Riwayat aktivitas':showSites?'Kelola website':'Domain pelanggan'}</h1>
+      <p>{history?'Hingga 20 perubahan terakhir.':showSites?'Pantau aktivitas website dan kelola akses pelanggan.':'Periksa progres aktivasi dan kendala DNS pelanggan.'}</p></div></div>
+    {error && <div className="alert alert-warning" role="alert">{error}</div>}
+    {history ? <section className="tm-card">{events.length===0 && <p className="tm-empty">Belum ada perubahan.</p>}
+      {events.map(e=><article className="tm-event" key={e.id}><i className="bi bi-clock-history"/><div><strong>{e.action==='manage'?'Perubahan website':e.action}</strong>
+        <p>{sites.find(s=>s.id===e.tenant_id)?.slug||e.tenant_id} · {Object.entries(e.detail||{}).map(([k,v])=>`${k}: ${typeof v==='object'?JSON.stringify(v):v}`).join(' · ')}</p></div>
+        <small>{new Date(e.created_at).toLocaleString('id-ID')}</small></article>)}
+    </section>:<>
+      {showSites && <div className="tm-metrics" aria-label="Ringkasan website di halaman ini">{metrics.map(([name,icon,total])=><article className="tm-card" key={name}><i className={`bi ${icon}`}/><span>{name}</span><strong>{total}</strong></article>)}</div>}
+      <section className="tm-card tm-directory" aria-busy={busy}>
+        <div className="tm-tools"><div className="tm-field"><i className="bi bi-search"/><input aria-label="Cari di halaman ini" type="search" placeholder="Cari website, email, atau domain" value={query} onChange={e=>setQuery(e.target.value)}/></div>
+          <select className="form-select" aria-label="Filter website" value={filter} onChange={e=>setFilter(e.target.value)}>
+            <option value="">Semua website</option><option value="active">Aktif</option><option value="suspended">Ditangguhkan</option><option value="free">Paket Free</option><option value="pro">Paket Pro</option>
+          </select></div>
+        <p className="tm-scroll-hint">Geser tabel ke samping untuk melihat semua kolom.</p>
+        <div className="table-responsive" tabIndex={0} role="region" aria-label={showSites?'Tabel website':'Tabel domain'}><table className="table align-middle mb-0"><thead><tr>{(showSites?['Website / Pemilik','Domain','Aktivitas','Paket','Status','Tindakan']:['Domain','Website','Tahap','Keterangan']).map(h=><th scope="col" key={h}>{h}</th>)}</tr></thead>
+          <tbody>{showSites?visible.map(s=><tr key={s.id}><td><a href={s.url} target="_blank" rel="noreferrer">{s.slug}.{domain} <i className="bi bi-arrow-up-right"/></a><small>{s.email}</small></td>
+            <td>{s.domains.length?s.domains.map(d=><div key={d.name}>{d.name}<small>{d.last_error||d.step}</small></div>):'—'}</td>
+            <td>{s.aliases} alias<small>{s.messages} pesan</small></td>
+            <td><select aria-label={`Paket ${s.slug}`} className="form-select" value={s.plan} disabled={busy} onChange={e=>change(s,s.status,e.target.value)}><option value="free">Free</option><option value="pro">Pro</option></select></td>
+            <td><span className={'tm-state '+(s.status==='active'?'':'paused')}>{s.status==='active'?'Aktif':'Ditangguhkan'}</span></td>
+            <td><button className="tm-secondary" disabled={busy} onClick={()=>change(s,s.status==='active'?'suspended':'active',s.plan)}>{s.status==='active'?'Tangguhkan':'Aktifkan'}</button></td>
+          </tr>):domains.map(d=><tr key={d.name}><td>{d.name}</td><td><a href={d.site.url}>{d.site.slug}</a></td><td>{d.step}</td><td>{d.last_error||'—'}</td></tr>)}</tbody>
+        </table></div>
+        {!(showSites?visible:domains).length && <div className="tm-empty"><i className="bi bi-search"/> Tidak ada {showSites?'website':'domain'} yang cocok di halaman ini.</div>}
+        <div className="tm-pages"><span>Halaman {page+1} · {sites.length} website</span>
+          <button aria-label="Halaman sebelumnya" className="tm-secondary" disabled={!page||busy} onClick={()=>load(page-1)}><i className="bi bi-chevron-left"/></button>
+          <button aria-label="Halaman berikutnya" className="tm-secondary" disabled={busy||sites.length<50} onClick={()=>load(page+1)}><i className="bi bi-chevron-right"/></button>
+        </div>
+      </section>
+    </>}
+  </Workspace>;
+}

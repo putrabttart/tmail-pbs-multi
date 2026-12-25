@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { Workspace } from '../Workspace';
 import { useRouter } from 'next/navigation';
 import AdminMessageModal from '@/app/admin/AdminMessageModal';
 import AdminAppearanceSection from '@/app/admin/components/AdminAppearanceSection';
@@ -34,6 +34,7 @@ export default function AdminPage() {
   const [accessToken, setAccessToken] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [sessionError,setSessionError] = useState('');
 
   const [stats, setStats] = useState(null);
   const [aliases, setAliases] = useState([]);
@@ -82,7 +83,7 @@ export default function AdminPage() {
 
   const [overviewAliasPage, setOverviewAliasPage] = useState(1);
   const [overviewLogPage, setOverviewLogPage] = useState(1);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+
   const [activeTheme, setActiveTheme] = useState('blue');
   const [themeLoading, setThemeLoading] = useState(false);
   const [apiKeyName, setApiKeyName] = useState('');
@@ -96,15 +97,20 @@ export default function AdminPage() {
   const [apiKeyPage, setApiKeyPage] = useState(1);
 
   useEffect(() => {
-    fetch('/api/platform/me',{cache:'no-store'}).then(async response=>{
-      if (!response.ok) return router.replace('/admin/login');
+    const controller = new AbortController();
+    fetch('/api/platform/me', { cache: 'no-store', signal: controller.signal }).then(async response=>{
+      if (response.status===401) return router.replace('/admin/login');
+      if (!response.ok) throw new Error('Sesi tidak dapat diperiksa');
       const account = await response.json();
-      if (!account.enabled) return setToast('Website ditangguhkan. Hubungi operator.');
+      if (!account.enabled) return setSessionError('Website ditangguhkan. Hubungi operator.');
       setAccessToken('session');
       setUserEmail(account.email);
       setStatus('connected');
       setSessionChecked(true);
-    }).catch(()=>setToast('Sesi tidak dapat diperiksa. Muat ulang halaman.'));
+    }).catch(() => {
+      if (!controller.signal.aborted) setSessionError('Sesi tidak dapat diperiksa. Coba muat ulang halaman.');
+    });
+    return () => controller.abort();
   }, [router]);
 
   const fetchWithAdmin = useCallback(async (path, options = {}) => {
@@ -145,7 +151,7 @@ export default function AdminPage() {
 
       const anyError = results.some((r) => r.status === 'rejected');
       setStatus(results.every(item=>item.status==='rejected')?'disconnected':'connected');
-      setToast(anyError ? 'Sebagian data gagal dimuat' : 'Data berhasil dimuat');
+      if (anyError) setToast('Sebagian data gagal dimuat');
     } catch (err) {
       console.error(err);
       setStatus('disconnected');
@@ -704,314 +710,46 @@ export default function AdminPage() {
   }
 
   const navItems = [
-    { key: 'overview', icon: 'bi-speedometer2', label: 'Ringkasan' },
+    { group:'Ruang kerja', key: 'overview', icon: 'bi-grid', label: 'Ringkasan' },
     { key: 'aliases', icon: 'bi-at', label: 'Alias' },
     { key: 'inbox', icon: 'bi-inboxes', label: 'Kotak Masuk' },
-    { key: 'logs', icon: 'bi-envelope-paper', label: 'Log Email' },
-    { key: 'domains', icon: 'bi-globe2', label: 'Domain' },
-    { key: 'api-keys', icon: 'bi-key', label: 'API Key' },
+    { key: 'logs', icon: 'bi-envelope-paper', label: 'Log email' },
+    { group:'Pengaturan', key: 'domains', icon: 'bi-globe2', label: 'Domain' },
+    { key: 'api-keys', icon: 'bi-key', label: 'Kunci API' },
     { key: 'security', icon: 'bi-shield-lock', label: 'Keamanan' },
     { key: 'tampilan', icon: 'bi-palette', label: 'Tampilan' },
   ];
 
-  if (!sessionChecked) return <main className="p-5 text-center">{toast || 'Memeriksa sesi…'}</main>;
+  if (!sessionChecked) {
+    return <main className="tm-loading">
+      {sessionError ? <div className="tm-card tm-blank">
+        <i className="bi bi-shield-exclamation" aria-hidden="true" />
+        <h1>Dashboard belum bisa dibuka</h1>
+        <p role="alert">{sessionError}</p>
+        <div className="d-flex flex-wrap justify-content-center gap-2">
+          <button type="button" className="tm-primary" onClick={() => location.reload()}>Muat ulang halaman</button>
+          <a className="tm-secondary" href="/admin/login">Masuk kembali</a>
+        </div>
+      </div> : <p className="mb-0" role="status">Memeriksa sesi…</p>}
+    </main>;
+  }
+  const current = navItems.find(item=>item.key===section);
   return (
-    <main
-      className="admin-shell"
-      style={{
+    <Workspace items={navItems} section={section} setSection={setSection} email={userEmail}
+      logout={handleLogout} refresh={loadAll} busy={loading}>
+      <div className="tm-customer" data-theme={activeTheme} style={{
         '--admin-page-bg': adminTheme.pageBg,
         '--admin-card-bg': adminTheme.cardBg,
         '--admin-border': adminTheme.border,
         '--admin-text': adminTheme.text,
         '--admin-muted': adminTheme.muted,
-        '--admin-primary': adminTheme.primary,
-        '--admin-hero': adminTheme.gradient,
-        '--admin-shadow': adminTheme.shadow
-      }}
-    >
-      <style suppressHydrationWarning>{`
-        .admin-shell { background: var(--admin-page-bg); color: var(--admin-text); }
-        .admin-sidebar {
-          background: var(--admin-card-bg);
-          border-right: 1px solid var(--admin-border);
-          box-shadow: var(--admin-shadow);
-          transition: transform 0.25s ease, box-shadow 0.25s ease;
-        }
-        .admin-sidebar.open { box-shadow: var(--admin-shadow); }
-        .admin-sidebar-overlay { transition: opacity 0.2s ease; }
-        .admin-brand-icon {
-          background: var(--admin-hero);
-          color: #fff;
-          border-radius: 14px;
-        }
-        .admin-status-card,
-        .admin-panel,
-        .admin-kpi-card,
-        .admin-guide {
-          background: var(--admin-card-bg);
-          border: 1px solid var(--admin-border);
-          box-shadow: var(--admin-shadow);
-          border-radius: 16px;
-          transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .admin-panel:hover,
-        .admin-kpi-card:hover {
-          transform: translateY(-2px);
-          box-shadow: var(--admin-shadow);
-        }
-        .admin-topbar {
-          background: var(--admin-hero);
-          color: #fff;
-          border-radius: 20px;
-          padding: 1.25rem 1.5rem;
-          margin: 1.25rem 0 1rem;
-          box-shadow: var(--admin-shadow);
-        }
-        .admin-topbar-title,
-        .admin-topbar-subtitle,
-        .admin-mobile-toggle { color: #fff; }
-        .admin-topbar-subtitle { opacity: 0.85; }
-        .admin-topbar-actions .btn-outline-secondary,
-        .admin-topbar-actions .btn-outline-danger {
-          border-color: rgba(255,255,255,0.4);
-          color: #fff;
-        }
-        .admin-topbar-actions .btn-outline-secondary:hover,
-        .admin-topbar-actions .btn-outline-danger:hover {
-          background: rgba(255,255,255,0.15);
-        }
-        .admin-nav-item {
-          color: var(--admin-muted);
-          display: flex;
-          align-items: center;
-          gap: 0.6rem;
-          width: 100%;
-          text-align: left;
-          padding: 0.6rem 0.75rem;
-          border-radius: 10px;
-          transition: background 0.15s ease, color 0.15s ease;
-        }
-        .admin-nav-item i { font-size: 0.95rem; width: 18px; text-align: center; }
-        .admin-nav-item:hover { background: rgba(99, 102, 241, 0.12); color: var(--admin-text); }
-        .admin-nav-item.active {
-          background: var(--admin-primary);
-          color: #fff;
-        }
-        .admin-shell .text-muted { color: var(--admin-muted) !important; }
-        .admin-shell a { color: var(--admin-text); }
-        .admin-shell a:hover { color: var(--admin-primary); }
-        .admin-shell .bg-light { background: var(--admin-page-bg) !important; }
-        .admin-shell .bg-white { background: var(--admin-card-bg) !important; }
-        .admin-shell .list-group-item {
-          background: var(--admin-card-bg);
-          color: var(--admin-text);
-          border-color: var(--admin-border);
-        }
-        .admin-shell .table {
-          background: var(--admin-card-bg);
-          color: var(--admin-text);
-        }
-        .admin-shell .table td,
-        .admin-shell .table th {
-          color: var(--admin-text) !important;
-          border-color: var(--admin-border) !important;
-        }
-        .admin-shell .table > :not(caption) > * > * {
-          background-color: var(--admin-card-bg) !important;
-        }
-        .admin-shell .table-hover > tbody > tr:hover > * {
-          background-color: rgba(99, 102, 241, 0.14) !important;
-        }
-        .admin-shell .table-responsive {
-          background: var(--admin-card-bg);
-          border-radius: 12px;
-        }
-        .admin-shell .alert {
-          background: var(--admin-page-bg);
-          color: var(--admin-text);
-          border-color: var(--admin-border);
-        }
-        .admin-shell .badge {
-          color: var(--admin-text);
-        }
-        .admin-table tbody tr:hover { background: rgba(99, 102, 241, 0.14); }
-        .admin-content {
-          padding: 0.5rem 1.5rem 1.5rem;
-        }
-        .form-control,
-        .form-select {
-          background: var(--admin-card-bg);
-          color: var(--admin-text);
-          border: 1px solid var(--admin-border);
-          border-radius: 10px;
-          padding: 0.55rem 0.75rem;
-          transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .form-control:focus,
-        .form-select:focus {
-          border-color: var(--admin-primary);
-          box-shadow: 0 0 0 0.2rem rgba(99, 102, 241, 0.2);
-          outline: none;
-        }
-        .form-control::placeholder {
-          color: var(--admin-muted);
-          opacity: 0.8;
-        }
-        .btn {
-          border-radius: 10px;
-          transition: transform 0.15s ease, box-shadow 0.2s ease;
-        }
-        .btn:hover { transform: translateY(-1px); }
-        .btn-primary {
-          background: var(--admin-primary);
-          border-color: var(--admin-primary);
-        }
-        .btn-outline-secondary,
-        .btn-outline-danger {
-          border-color: var(--admin-border);
-          color: var(--admin-text);
-        }
-        .table {
-          color: var(--admin-text);
-        }
-        .table th {
-          background: var(--admin-page-bg);
-          color: var(--admin-muted);
-        }
-        .admin-table {
-          border-radius: 14px;
-          overflow: hidden;
-        }
-        .admin-table tbody tr {
-          border-top: 1px solid var(--admin-border);
-        }
-        .admin-table tbody tr:hover {
-          background: rgba(99, 102, 241, 0.08);
-        }
-        .admin-pagination-bar {
-          background: var(--admin-page-bg);
-          border: 1px solid var(--admin-border);
-          border-radius: 12px;
-          padding: 0.45rem 0.75rem;
-          display: flex;
-          align-items: center;
-          justify-content: space-between;
-          margin-bottom: 0.75rem;
-        }
-        .admin-page-controls { display: flex; align-items: center; gap: 0.4rem; }
-        .admin-page-btn {
-          border: 1px solid var(--admin-border);
-          background: var(--admin-card-bg);
-          color: var(--admin-text);
-          border-radius: 8px;
-          padding: 0.25rem 0.5rem;
-          transition: transform 0.15s ease, box-shadow 0.2s ease;
-        }
-        .admin-page-btn:hover { transform: translateY(-1px); }
-        .admin-page-info { font-size: 0.8rem; color: var(--admin-muted); }
-        .admin-skeleton {
-          background: linear-gradient(90deg, rgba(148,163,184,0.2), rgba(148,163,184,0.35), rgba(148,163,184,0.2));
-          background-size: 200% 100%;
-          animation: adminShimmer 1.2s ease-in-out infinite;
-          border-radius: 12px;
-        }
-        .admin-skeleton-line { height: 12px; margin-top: 10px; }
-        .admin-skeleton-card { padding: 1rem; }
-        @keyframes adminShimmer {
-          0% { background-position: 0% 0; }
-          100% { background-position: 200% 0; }
-        }
-      `}</style>
-      <div
-        className={`admin-sidebar-overlay${sidebarOpen ? ' active' : ''}`}
-        onClick={() => setSidebarOpen(false)}
-      />
-      <aside className={`admin-sidebar${sidebarOpen ? ' open' : ''}`}>
-        <div className="admin-brand">
-          <div className="admin-brand-icon">
-            <i className="bi bi-gear-fill" />
-          </div>
-          <div>
-            <h1 className="admin-brand-title">PBS Admin</h1>
-            <p className="admin-brand-subtitle">Dashboard Operasional</p>
-          </div>
-          <button
-            className="admin-sidebar-close-btn"
-            onClick={() => setSidebarOpen(false)}
-            aria-label="Tutup menu"
-          >
-            <i className="bi bi-x-lg" />
-          </button>
+        '--admin-primary': adminTheme.primary
+      }}>
+        <div className="tm-heading"><div><h1>{current.label}</h1><p>{typeof window !== 'undefined' && location.hostname}</p></div>
+          {section==='overview' && <button className="tm-primary" onClick={()=>setSection(activeDomains.length?'aliases':'domains')}>
+            <i className="bi bi-plus-lg"/>{activeDomains.length?'Buat alias':'Tambah domain'}</button>}
         </div>
-
-        <div className="admin-status-card">
-          <p className="mb-1 text-muted small">Sesi</p>
-          <p className="mb-2 fw-600 text-break" style={{ fontSize: '0.9rem' }}>{userEmail || '-'}</p>
-          <span className={`badge ${status === 'connected' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'}`}>
-            <i className="bi bi-circle-fill me-1" style={{ fontSize: '0.55rem' }} />
-            {status === 'connected' ? 'Terhubung' : 'Terputus'}
-          </span>
-        </div>
-
-        <nav className="admin-nav" aria-label="Navigasi admin">
-          {navItems.map((item) => (
-            <button
-              key={item.key}
-              type="button"
-              className={`admin-nav-item ${section === item.key ? 'active' : ''}`}
-              onClick={() => { setSection(item.key); setSidebarOpen(false); }}
-            >
-              <i className={`bi ${item.icon}`} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-
-        <div className="admin-sidebar-actions">
-          <button className="btn btn-primary w-100" onClick={loadAll} disabled={loading || !accessToken}>
-            <i className={`bi ${loading ? 'bi-hourglass-split' : 'bi-arrow-clockwise'} me-2`} />
-            {loading ? 'Menyinkronkan...' : 'Sinkronkan Data'}
-          </button>
-          <Link href="/" className="btn btn-outline-secondary w-100">
-            <i className="bi bi-arrow-left me-2" /> Kembali ke Aplikasi
-          </Link>
-        </div>
-      </aside>
-
-      <section className="admin-content">
-        <header className="admin-topbar">
-          <div className="admin-topbar-left">
-            <button
-              className="admin-mobile-toggle"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Buka menu navigasi"
-            >
-              <i className="bi bi-list" />
-            </button>
-            <div>
-              <h2 className="admin-topbar-title">{navItems.find((n) => n.key === section)?.label || 'Ringkasan'}</h2>
-              <p className="admin-topbar-subtitle">Kelola alias, pantau email masuk, dan atur keamanan sistem.</p>
-            </div>
-          </div>
-          <div className="admin-topbar-actions">
-            <button
-              className="btn btn-sm btn-outline-secondary"
-              onClick={loadAll}
-              disabled={loading || !accessToken}
-              title="Sinkronkan data"
-            >
-              <i className={`bi ${loading ? 'bi-hourglass-split' : 'bi-arrow-clockwise'}`} />
-            </button>
-            <button
-              className="btn btn-sm btn-outline-danger"
-              onClick={handleLogout}
-              title="Keluar dari admin"
-            >
-              <i className="bi bi-box-arrow-right" />
-            </button>
-          </div>
-        </header>
-
+        {status==='disconnected' && <div className="alert alert-warning" role="alert">Data tidak dapat dimuat. Gunakan tombol Muat ulang untuk mencoba lagi.</div>}
         {section === 'overview' && (
           <AdminOverviewSection
             activeDomains={activeDomains}
@@ -1068,13 +806,14 @@ export default function AdminPage() {
                     <i className="bi bi-search" style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--bs-secondary-color)', fontSize: '0.8rem' }} />
                     <input
                       className="form-control form-control-sm"
+                      aria-label="Cari alias"
                       placeholder="Cari alias..."
                       value={aliasQuery}
                       onChange={(e) => setAliasQuery(e.target.value)}
                       style={{ paddingLeft: '2rem' }}
                     />
                   </div>
-                  <select className="form-select form-select-sm" style={{ width: 'auto', minWidth: 120 }} value={aliasSort} onChange={(e) => setAliasSort(e.target.value)}>
+                  <select className="form-select form-select-sm" aria-label="Urutkan alias" style={{ width: 'auto', minWidth: 120 }} value={aliasSort} onChange={(e) => setAliasSort(e.target.value)}>
                     <option value="activity">Aktivitas</option>
                     <option value="newest">Terbaru</option>
                     <option value="address">Alamat</option>
@@ -1662,16 +1401,16 @@ export default function AdminPage() {
             stats={stats}
           />
         )}
-      </section>
+      </div>
 
       <AdminMessageModal detail={inboxDetail} onClose={() => setInboxDetail(null)} />
 
       {toast && (
-        <div className="admin-toast">
-          <i className="bi bi-check-circle-fill" style={{ color: '#4ade80' }} />
+        <div className="admin-toast" role="status">
+          <i className="bi bi-info-circle" />
           {toast}
         </div>
       )}
-    </main>
+    </Workspace>
   );
 }

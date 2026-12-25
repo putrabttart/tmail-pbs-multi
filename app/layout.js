@@ -1,28 +1,17 @@
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap-icons/font/bootstrap-icons.css';
+import '@fontsource-variable/plus-jakarta-sans';
 import './globals.css';
-import Script from 'next/script';
+import './workspace.css';
 
 export const metadata = {
-  title: 'PBS Mail',
-  description: 'Temporary email service built with Next.js'
+  title: 'TMail · Email sementara',
+  description: 'Kelola domain, alias, dan kotak masuk email sementara Anda.'
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="id">
-      <head>
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        />
-        <link
-          rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css"
-        />
-        <Script
-          src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-          strategy="afterInteractive"
-        />
-      </head>
       <body>{children}</body>
     </html>
   );
