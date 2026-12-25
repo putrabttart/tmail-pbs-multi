@@ -1,0 +1,5 @@
+{
+  "name": "@tmail/platform",
+  "private": true,
+  "main": "Portal.jsx"
+}

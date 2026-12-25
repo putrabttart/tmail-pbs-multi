@@ -1,0 +1,5 @@
+{
+  "name": "@tmail/inbox",
+  "private": true,
+  "main": "Inbox.jsx"
+}

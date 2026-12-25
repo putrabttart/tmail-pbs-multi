@@ -1,0 +1,5 @@
+{
+  "name": "@tmail/customer",
+  "private": true,
+  "main": "Dashboard.jsx"
+}

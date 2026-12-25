@@ -1,0 +1,6 @@
+{
+  "name": "@tmail/email-worker",
+  "private": true,
+  "type": "module",
+  "main": "email-worker.js"
+}
