@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Brand } from '../Workspace';
-import { durations,price,rupiah } from '@/lib/billing';
+import { rupiah } from '@/lib/billing';
 
 function MailArt() {
   return <svg className="tm-art" viewBox="0 0 490 318" aria-hidden="true">
@@ -51,7 +51,7 @@ function Confirmation({pendingEmail,resend,resendAt,resent,error,busy}) {
   </div>;
 }
 
-export default function Auth({domain,consoleMode,signup,session,error,busy,submit,logout,months,setMonths,paymentsReady,...confirmation}) {
+export default function Auth({domain,consoleMode,signup,session,error,busy,submit,logout,months,setMonths,paymentsReady,offers,...confirmation}) {
   const [shown,setShown]=useState(false);
   const title=consoleMode?'Konsol super admin':confirmation.confirmed?'Email berhasil dikonfirmasi':session?'Lanjut ke dashboard':signup?'Buat akun':'Selamat datang kembali';
   return <div className="tm-auth">
@@ -75,7 +75,7 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
           <p>{session?session.user.email:consoleMode?'Gunakan akun pengelola platform untuk masuk.':!signup?'Masuk untuk mengelola website email Anda.':paymentsReady?'Verifikasi email dahulu, lalu bayar lewat QRIS di dashboard.':'QRIS belum tersedia. Setelah verifikasi email, hubungi pengelola TMail untuk aktivasi manual.'}</p>
           {signup && !consoleMode && <><label htmlFor="months">TMail Pro · Pilih durasi</label>
             <select id="months" className="form-select" value={months} onChange={e=>setMonths(Number(e.target.value))}>
-              {durations.map(m=><option key={m} value={m}>{m} bulan · {rupiah(price(m))}</option>)}
+              {offers.map(p=><option key={p.months} value={p.months}>{p.name} · {p.months} bulan · {rupiah(p.amount)}</option>)}
             </select></>}
           {error && <div className="alert alert-warning" role="alert">{error}</div>}
           {!session && <>

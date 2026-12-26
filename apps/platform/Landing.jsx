@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import { Brand } from '../Workspace';
 import styles from './Landing.module.css';
-import { durations, price, rupiah } from '@/lib/billing';
+import { rupiah } from '@/lib/billing';
 
 const benefits = [
   ['globe2', 'Website milik Anda', 'Pilih nama subdomain saat mendaftar. Gunakan alamat website itu untuk membuka inbox atau bagikan kepada tim.'],
@@ -34,7 +34,7 @@ function InboxPreview({domain}) {
   </div>;
 }
 
-export default function Landing({domain,paymentsReady}) {
+export default function Landing({domain,paymentsReady,offers}) {
   // Older confirmation emails can return to the site root instead of /login.
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
@@ -74,12 +74,12 @@ export default function Landing({domain,paymentsReady}) {
       </section>
       <section className={`${styles.wrap} ${styles.pricing}`} id="harga">
         <h2>Pilih masa aktif TMail Pro</h2>
-        <p>Rp50.000 per bulan. Semua durasi mendapatkan fitur yang sama.</p>
-        <div>{durations.map((months,index)=><article key={months}>
-          <h3>{months} bulan</h3><strong>{rupiah(price(months))}</strong>
-          <p>{['Coba satu bulan untuk proyek baru.','Kelola inbox selama satu kuartal.','Cukup dua kali bayar dalam setahun.'][index]}</p>
+        <p>Harga untuk seluruh masa aktif. Semua paket mendapatkan fitur Pro yang sama.</p>
+        <div>{offers.map(({months,name,amount},index)=><article key={months}>
+          <h3>{name}</h3><strong>{rupiah(amount)}</strong>
+          <p>Masa aktif {months} bulan</p>
           <ul>{['Satu website dengan subdomain sendiri','Hingga 25 domain khusus','Inbox, alias, dan perlindungan PIN','Kunci API untuk integrasi'].map(text=><li key={text}><i className="bi bi-check-lg"/>{text}</li>)}</ul>
-          <a className={months===3?'tm-primary':'tm-secondary'} href={`/register?bulan=${months}`}>Pilih {months} bulan <i className="bi bi-arrow-right"/></a>
+          <a className={index===Math.floor(offers.length/2)?'tm-primary':'tm-secondary'} href={`/register?bulan=${months}`}>Pilih {months} bulan <i className="bi bi-arrow-right"/></a>
         </article>)}</div>
         <p>{paymentsReady?'Bayar sekali lewat QRIS setelah verifikasi email. Biaya transaksi, jika ada, ditampilkan sebelum pembayaran.':'Pembayaran QRIS belum tersedia. Aktivasi dilakukan secara manual oleh pengelola TMail.'} Tidak ada debit otomatis. Domain email disediakan sendiri.</p>
       </section>

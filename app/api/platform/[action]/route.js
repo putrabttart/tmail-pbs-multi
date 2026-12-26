@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { platform, user, superAdmin, base, local, hostOf, origin, siteHost, digest, sessionName, cookieSettings, result, resolveSite, HttpError, limit } from '@/lib/server/platform';
 import { processQueue } from '@/lib/server/domains';
 import { adminBilling,callback,checkout,maintainBilling,ownerBilling,verifyOrder } from '@/lib/server/billing';
-import { durations } from '@/lib/billing';
+import { packages,savePackage } from '@/lib/server/billing';
 
 export const dynamic = 'force-dynamic';
 const token = () => randomBytes(32).toString('hex');
@@ -45,7 +45,7 @@ export async function GET(request,{params}) {
     ]);
     const domains = sites.length?await result(platform().from('app_domains').select('tenant_id,name,step,last_error,active,web_ready').in('tenant_id',sites.map(site=>site.id))):[];
     const periods=sites.length?await result(platform().from('subscriptions').select('tenant_id,period_end').in('tenant_id',sites.map(s=>s.id))):[];
-    return json({sites:sites.map(site=>({...site,periodEnd:periods.find(p=>p.tenant_id===site.id)?.period_end,url:origin(siteHost(site)),domains:domains.filter(d=>d.tenant_id===site.id)})),events});
+    return json({sites:sites.map(site=>({...site,periodEnd:periods.find(p=>p.tenant_id===site.id)?.period_end,url:origin(siteHost(site)),domains:domains.filter(d=>d.tenant_id===site.id)})),events,packages:await packages(true)});
   } catch(e) { return error(e); }
 }
 
@@ -64,10 +64,11 @@ export async function POST(request,{params:{action}}) {
     }
     if (request.headers.get('origin')!==origin(host) || !request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(403,'Origin tidak sesuai');
     const body = await request.json();
-    if (action==='grant' || action==='reconcile') {
+    if (action==='grant' || action==='reconcile' || action==='save-package') {
       const actor=await superAdmin(request);
+      if (action==='save-package') return json(await savePackage(actor,body));
       if (action==='reconcile') return json({state:await verifyOrder(body.ref)});
-      if (!durations.includes(body.months)) throw new HttpError(400,'Durasi tidak valid.');
+      if (!(await packages()).some(p=>p.months===body.months)) throw new HttpError(400,'Paket tidak aktif.');
       await result(db.rpc('extend_access',{p_site:body.id,p_months:body.months,p_ref:null,p_actor:actor.id}));
       return json({ok:true});
     }

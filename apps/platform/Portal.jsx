@@ -3,7 +3,6 @@ import { useState,useEffect } from 'react';
 import Auth from './Auth';
 import Console from './Console';
 import { supabase } from '@/lib/supabaseClient';
-import { durations } from '@/lib/billing';
 
 function emailLimitMessage(error) {
   if (error.code==='over_email_send_rate_limit' || /email rate limit exceeded/i.test(error.message)) {
@@ -15,11 +14,11 @@ function emailLimitMessage(error) {
   return null;
 }
 
-export default function Portal({domain,consoleMode=false,signup=false,paymentsReady=false}) {
+export default function Portal({domain,consoleMode=false,signup=false,paymentsReady=false,offers=[]}) {
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [sites,setSites]=useState(null);
-  const [months,setMonths]=useState(1);
+  const [months,setMonths]=useState(offers[0]?.months);
   const [events,setEvents]=useState([]);
   const [payments,setPayments]=useState(null);
   const [page,setPage]=useState(0);
@@ -37,12 +36,12 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
   }
   async function load(token,index=0) {
     const [data,billing]=await Promise.all([request(`sites?page=${index}`,token),request(`payments?page=${index}`,token)]);
-    setPayments(billing);
+    setPayments({...billing,packages:data.packages});
     setSites(data.sites); setEvents(data.events); setPage(index);
   }
   async function perform(fn) {
     setBusy(true); setError('');
-    try { await fn(); } catch(e) { setError(e.message==='Invalid login credentials'?'Email atau kata sandi salah.':e.message==='Failed to fetch'?'Koneksi terputus. Coba lagi.':e.message); } finally { setBusy(false); }
+    try { await fn(); return true; } catch(e) { setError(e.message==='Invalid login credentials'?'Email atau kata sandi salah.':e.message==='Failed to fetch'?'Koneksi terputus. Coba lagi.':e.message); return false; } finally { setBusy(false); }
   }
   useEffect(()=>{
     const params=new URLSearchParams(window.location.hash.slice(1));
@@ -54,7 +53,7 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
       setError('Tautan sudah digunakan atau kedaluwarsa. Coba masuk jika email sudah dikonfirmasi, atau minta tautan baru.');
     }
     const selection=Number(new URLSearchParams(window.location.search).get('bulan'));
-    if (durations.includes(selection)) setMonths(selection);
+    if (offers.some(p=>p.months===selection)) setMonths(selection);
     supabase.auth.getSession().then(({data})=>{
       if (!data.session) return;
       setSession(data.session);
@@ -119,7 +118,7 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
       if (consoleMode) return load(auth.access_token);
       const {url}=await request('open',auth.access_token,{slug:slug||auth.user.user_metadata.slug});
       const selected=signup?months:auth.user.user_metadata.months;
-      window.location.assign(durations.includes(selected)?url.replace('#',`?bulan=${selected}#`):url);
+      window.location.assign(Number.isInteger(selected)?url.replace('#',`?bulan=${selected}#`):url);
     });
   }
   async function change(site,status,plan) {
@@ -135,7 +134,7 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
     await supabase.auth.signOut();
     location.reload();
   }
-  if (!sites) return <Auth {...{domain,consoleMode,signup,session,error,busy,submit,logout,pendingEmail,resend,resendAt,resent,confirmEmail,confirmed,months,setMonths,paymentsReady}} confirming={!!confirmationToken}/>;
+  if (!sites) return <Auth {...{domain,consoleMode,signup,session,error,busy,submit,logout,pendingEmail,resend,resendAt,resent,confirmEmail,confirmed,months,setMonths,paymentsReady,offers}} confirming={!!confirmationToken}/>;
   return <Console {...{sites,events,page,change,busy,error,session,logout,domain,payments}}
     billingAction={(action,body)=>perform(async()=>{
       const {data}=await supabase.auth.getSession();

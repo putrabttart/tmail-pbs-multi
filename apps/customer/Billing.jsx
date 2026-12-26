@@ -1,13 +1,14 @@
 'use client';
 import {useEffect,useState} from 'react';
-import {durations,price,rupiah,dateWIB,states} from '@/lib/billing';
+import {rupiah,dateWIB,states} from '@/lib/billing';
 import styles from './Billing.module.css';
 
 export default function Billing({account,request}) {
   const [data,setData]=useState(null);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
-  const [months,setMonths]=useState(1);
+  const [months,setMonths]=useState(null);
+  const selectedPackage=data?.packages.find(p=>p.months===months);
   const [time,setTime]=useState(Date.now());
   const pending=data?.invoices.find(row=>row.state==='pending');
   const remaining=pending?Math.max(0,Math.ceil((Date.parse(pending.expires_at)-time)/1000)):0;
@@ -15,9 +16,12 @@ export default function Billing({account,request}) {
 
   useEffect(()=>{
     const selected=Number(new URLSearchParams(location.search).get('bulan'));
-    if (durations.includes(selected)) setMonths(selected);
     const controller=new AbortController();
-    request('/api/platform/billing',{signal:controller.signal}).then(setData).catch(e=>{
+    request('/api/platform/billing',{signal:controller.signal}).then(next=>{
+      if (controller.signal.aborted) return;
+      setMonths(selected || next.packages[0]?.months);
+      setData(next);
+    }).catch(e=>{
       if (!controller.signal.aborted) setError(e.message);
     });
     return ()=>controller.abort();
@@ -64,7 +68,7 @@ export default function Billing({account,request}) {
       </section>
       {!data.enabled && <p>Selama belum aktif, inbox, email masuk, domain, dan API dijeda. Anda tetap dapat membayar atau melihat riwayat di sini.</p>}
       {pending ? <section className={`tm-card ${styles.payment}`}>
-        <div><h2>Bayar dengan QRIS</h2><p>TMail Pro · {pending.months} bulan</p>
+        <div><h2>Bayar dengan QRIS</h2><p>{pending.package_name} · {pending.months} bulan</p>
           {pending.total && <><p>Paket {rupiah(pending.amount)} · Biaya {rupiah(pending.total-pending.amount)}</p><strong>{rupiah(pending.total)}</strong></>}
           <p>Referensi: {pending.ref}</p>
           <p>Scan sekali dengan aplikasi bank atau dompet digital. Pastikan totalnya sesuai. Halaman ini memeriksa pembayaran secara otomatis.</p>
@@ -78,22 +82,22 @@ export default function Billing({account,request}) {
         </div>:<p>{remaining?'Menyiapkan QRIS…':'Waktu pembayaran habis. Jangan pindai kode ini.'}</p>}
       </section>:(!data.enabled || end) && !updated && <form className="tm-card p-4" onSubmit={e=>{
         e.preventDefault();
-        submit('checkout',{months,phone:new FormData(e.currentTarget).get('phone')});
+        submit('checkout',{months,revision:selectedPackage.revision,phone:new FormData(e.currentTarget).get('phone')});
       }}>
         <h2>{data.enabled?'Perpanjang langganan':'Pilih durasi langganan'}</h2>
         <p>25 domain khusus, alias email, inbox dengan PIN, dan akses API. Siapkan domain email sendiri.</p>
-        <div className={styles.options}>{durations.map(m=><button type="button" key={m} aria-pressed={months===m} onClick={()=>setMonths(m)}>
-          {m} bulan <strong>{rupiah(price(m))}</strong></button>)}</div>
+        <div className={styles.options}>{data.packages.map(p=><button type="button" key={p.months} aria-pressed={months===p.months} onClick={()=>setMonths(p.months)}>
+          {p.name} · {p.months} bulan <strong>{rupiah(p.amount)}</strong></button>)}</div>
         <p>{data.enabled?'Sisa masa aktif tetap dihitung. ':''}Bayar satu kali, tanpa perpanjangan otomatis.</p>
-        {data.available?<><label htmlFor="phone" className="fw-bold mb-2">Nomor HP untuk Tokopay</label>
+        {!selectedPackage?<p role="status">Pilih paket yang tersedia untuk melanjutkan.</p>:data.available?<><label htmlFor="phone" className="fw-bold mb-2">Nomor HP untuk Tokopay</label>
           <input className="form-control mb-3" id="phone" name="phone" type="tel" autoComplete="tel" pattern="(08|[+]?628)[0-9]{7,12}" placeholder="081234567890" required/>
-          <button className="tm-primary" disabled={busy}>{busy?'Membuat tagihan…':`Buat QRIS · ${rupiah(price(months))}`}</button>
-        </>:<div className="alert alert-warning mb-0">QRIS belum tersedia. Untuk aktivasi manual, hubungi pengelola TMail dan sebutkan website <b>{location.hostname}</b> serta durasi <b>{months} bulan ({rupiah(price(months))})</b>.</div>}
+          <button className="tm-primary" disabled={busy}>{busy?'Membuat tagihan…':`Buat QRIS · ${rupiah(selectedPackage.amount)}`}</button>
+        </>:<div className="alert alert-warning mb-0">QRIS belum tersedia. Untuk aktivasi manual, hubungi pengelola TMail dan sebutkan website <b>{location.hostname}</b> serta paket <b>{selectedPackage.name} · {months} bulan ({rupiah(selectedPackage.amount)})</b>.</div>}
       </form>}
       <section className="tm-card p-4"><h2>Riwayat pembayaran</h2>
         {!data.invoices.length && <p>Belum ada tagihan.</p>}
         {data.invoices.map(row=><article key={row.ref} className={styles.row}>
-          <div><b>{row.months} bulan · {rupiah(row.total||row.amount)}</b><small>{row.ref} · {dateWIB(row.created_at)}</small>
+          <div><b>{row.package_name} · {row.months} bulan · {rupiah(row.total||row.amount)}</b><small>{row.ref} · {dateWIB(row.created_at)}</small>
             {row.valid_until && <small>Masa aktif setelah transaksi: {dateWIB(row.valid_until)}</small>}</div>
           <span>{states[row.state]}</span>
           {row.state==='expired' && <button className="tm-secondary" disabled={busy||!data.available} onClick={()=>submit('check-payment',{ref:row.ref})}>Sudah bayar? Cek</button>}
