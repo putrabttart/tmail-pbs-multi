@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { platform, user, superAdmin, base, local, hostOf, origin, siteHost, digest, sessionName, cookieSettings, result, resolveSite, HttpError, limit } from '@/lib/server/platform';
 import { processQueue } from '@/lib/server/domains';
 import { adminBilling,callback,checkout,maintainBilling,ownerBilling,verifyOrder } from '@/lib/server/billing';
-import { packages,savePackage } from '@/lib/server/billing';
+import { packages,savePackage,savePayment,approvePayment } from '@/lib/server/billing';
 import { configured, MerchantAccessError, verifyMerchant } from '@/lib/server/tokopay.mjs';
 
 export const dynamic = 'force-dynamic';
@@ -75,8 +75,10 @@ export async function POST(request,{params:{action}}) {
     }
     if (request.headers.get('origin')!==origin(host) || !request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(403,'Origin tidak sesuai');
     const body = await request.json();
-    if (action==='grant' || action==='reconcile' || action==='save-package') {
+    if (['grant','reconcile','save-package','save-payment','approve-payment'].includes(action)) {
       const actor=await superAdmin(request);
+      if (action==='save-payment') return json(await savePayment(actor,body));
+      if (action==='approve-payment') return json(await approvePayment(actor,body));
       if (action==='save-package') return json(await savePackage(actor,body));
       if (action==='reconcile') return json({state:await verifyOrder(body.ref)});
       if (!(await packages()).some(p=>p.months===body.months)) throw new HttpError(400,'Paket tidak aktif.');

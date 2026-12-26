@@ -13,6 +13,8 @@
 .payment { padding:24px; }
 .payment>div:first-child { flex:1 1 300px; }
 .payment img { display:block; width:min(260px,100%); margin:auto; }
+.payment>div:last-child { min-width:0; max-width:100%; }
+.payment a,.row a { white-space:normal; text-align:center; }
 .row { border-top:1px solid var(--line); padding:16px 0; }
 .row span { color:var(--accent); font-weight:700; }
 @media(max-width:700px){

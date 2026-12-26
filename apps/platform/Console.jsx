@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Workspace } from '../Workspace';
 import {dateWIB,rupiah,states} from '@/lib/billing';
 import Packages from './Packages';
+import PaymentSettings,{Approve} from './PaymentSettings';
 
 const menu=[
   {key:'sites',label:'Website',icon:'bi-window-stack',group:'Platform'},
@@ -24,22 +25,27 @@ export default function Console({sites,events,page,load,change,busy,error,sessio
   const history=section==='history';
   const showSites=section==='sites';
   const invoices=section==='payments';
+  const [invoiceSearch,setInvoiceSearch]=useState('');
+  const rows=payments.orders.filter(row=>[row.ref,row.tenants.slug,String(row.total||row.amount),row.package_name].some(v=>v.toLowerCase().includes(invoiceSearch.trim().toLowerCase())));
   const catalog=section==='packages';
   const metrics=[['Website','bi-window-stack',sites.length],['Aktif','bi-check-circle',sites.filter(active).length],['Paket Pro','bi-gem',sites.filter(s=>s.plan==='pro').length],['Domain khusus','bi-globe2',sites.reduce((n,s)=>n+s.domains.length,0)]];
   return <Workspace admin items={menu} section={section} setSection={setSection} email={session.user.email} logout={logout} refresh={()=>load(page)} busy={busy}>
     <div className="tm-heading"><div><h1>{catalog?'Paket & Harga':invoices?'Pembayaran':history?'Riwayat aktivitas':showSites?'Kelola website':'Domain pelanggan'}</h1>
-      <p>{catalog?'Atur pilihan langganan TMail Pro di halaman harga, pendaftaran, dan dashboard pelanggan.':invoices?'Pantau tagihan dan periksa transaksi ke Tokopay.':history?'Hingga 20 perubahan terakhir.':showSites?'Pantau aktivitas website dan kelola akses pelanggan.':'Periksa progres aktivasi dan kendala DNS pelanggan.'}</p></div></div>
+      <p>{catalog?'Atur pilihan langganan TMail Pro di halaman harga, pendaftaran, dan dashboard pelanggan.':invoices?'Atur metode QRIS dan verifikasi pembayaran pelanggan.':history?'Hingga 20 perubahan terakhir.':showSites?'Pantau aktivitas website dan kelola akses pelanggan.':'Periksa progres aktivasi dan kendala DNS pelanggan.'}</p></div></div>
     {error && <div className="alert alert-warning" role="alert">{error}</div>}
     {catalog ? <Packages offers={payments.packages} busy={busy} save={body=>billingAction('save-package',body)}/>:invoices ? <section className="tm-card p-3">
-      <h2 className="h5">Pembayaran QRIS</h2>
+      <PaymentSettings payments={payments} busy={busy} save={body=>billingAction('save-payment',body)}/>
+      <h2 className="h5">Tagihan pelanggan</h2>
       <p>Tokopay: {payments.available?'dikonfigurasi':'belum dikonfigurasi'} · Email: {payments.email?'dikonfigurasi':'belum dikonfigurasi'}</p>
-      {payments.orders.map(row=><article className="tm-event flex-wrap" key={row.ref}>
+      <input className="form-control mb-3" type="search" placeholder="Cari referensi, website, atau total di halaman ini" aria-label="Cari tagihan di halaman ini" value={invoiceSearch} onChange={e=>setInvoiceSearch(e.target.value)}/>
+      {rows.map(row=><article className="tm-event flex-wrap" key={row.ref}>
         <div className="text-break"><strong>{row.tenants.slug} · {row.package_name} · {row.months} bulan · {rupiah(row.total||row.amount)} · {states[row.state]}</strong>
-          <p>{row.ref} · {dateWIB(row.created_at)} {row.trx}</p>
+          <p>{row.ref} · {dateWIB(row.created_at)}</p>
+          <small>{row.method==='static'?`QRIS Statis · ${row.merchant_name} · ${rupiah(row.amount)} + ${rupiah(row.total-row.amount)}`:`Tokopay · ${row.trx||'—'}`}</small>
           {row.valid_until && <small>Aktif hingga {dateWIB(row.valid_until)}</small>}</div>
-        {['pending','expired'].includes(row.state) && <button className="tm-secondary" disabled={busy||!payments.available} onClick={()=>billingAction('reconcile',{ref:row.ref})}>Cek Tokopay</button>}
+        {['pending','expired'].includes(row.state) && (row.method==='static'?<Approve row={row} busy={busy} approve={body=>billingAction('approve-payment',body)}/>:<button className="tm-secondary" disabled={busy||!payments.available} onClick={()=>billingAction('reconcile',{ref:row.ref})}>Cek Tokopay</button>)}
       </article>)}
-      {!payments.orders.length && <p>Belum ada tagihan di halaman ini.</p>}
+      {!rows.length && <p>Tidak ada tagihan yang cocok di halaman ini.</p>}
       <div className="tm-pages"><button className="tm-secondary" disabled={busy||!page} onClick={()=>load(page-1)}>Sebelumnya</button>Halaman {page+1}<button className="tm-secondary" disabled={busy||payments.orders.length<50} onClick={()=>load(page+1)}>Berikutnya</button></div>
     </section>:history ? <section className="tm-card">{events.length===0 && <p className="tm-empty">Belum ada perubahan.</p>}
       {events.map(e=><article className="tm-event" key={e.id}><i className="bi bi-clock-history"/><div><strong>{e.action==='manage'?'Perubahan website':e.action}</strong>
