@@ -3,6 +3,7 @@ import { useState,useEffect } from 'react';
 import Auth from './Auth';
 import Console from './Console';
 import { supabase } from '@/lib/supabaseClient';
+import { durations } from '@/lib/billing';
 
 function emailLimitMessage(error) {
   if (error.code==='over_email_send_rate_limit' || /email rate limit exceeded/i.test(error.message)) {
@@ -14,11 +15,13 @@ function emailLimitMessage(error) {
   return null;
 }
 
-export default function Portal({domain,consoleMode=false,signup=false}) {
+export default function Portal({domain,consoleMode=false,signup=false,paymentsReady=false}) {
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [sites,setSites]=useState(null);
+  const [months,setMonths]=useState(1);
   const [events,setEvents]=useState([]);
+  const [payments,setPayments]=useState(null);
   const [page,setPage]=useState(0);
   const [session,setSession]=useState(null);
   const [pendingEmail,setPendingEmail]=useState('');
@@ -33,7 +36,8 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
     return payload;
   }
   async function load(token,index=0) {
-    const data=await request(`sites?page=${index}`,token);
+    const [data,billing]=await Promise.all([request(`sites?page=${index}`,token),request(`payments?page=${index}`,token)]);
+    setPayments(billing);
     setSites(data.sites); setEvents(data.events); setPage(index);
   }
   async function perform(fn) {
@@ -49,6 +53,8 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
     if (!consoleMode && params.get('error_code')==='otp_expired') {
       setError('Tautan sudah digunakan atau kedaluwarsa. Coba masuk jika email sudah dikonfirmasi, atau minta tautan baru.');
     }
+    const selection=Number(new URLSearchParams(window.location.search).get('bulan'));
+    if (durations.includes(selection)) setMonths(selection);
     supabase.auth.getSession().then(({data})=>{
       if (!data.session) return;
       setSession(data.session);
@@ -93,7 +99,7 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
       let auth=session;
       if (!auth) {
         const credentials={email:form.get('email'),password:form.get('password')};
-        const {data,error}=signup?await supabase.auth.signUp({...credentials,options:{data:{slug},emailRedirectTo:window.location.origin+'/login'}}):await supabase.auth.signInWithPassword(credentials);
+        const {data,error}=signup?await supabase.auth.signUp({...credentials,options:{data:{slug,months},emailRedirectTo:window.location.origin+'/login'}}):await supabase.auth.signInWithPassword(credentials);
         if (signup && error) {
           const message=emailLimitMessage(error);
           if (message) throw new Error(message);
@@ -112,7 +118,8 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
       }
       if (consoleMode) return load(auth.access_token);
       const {url}=await request('open',auth.access_token,{slug:slug||auth.user.user_metadata.slug});
-      window.location.assign(url);
+      const selected=signup?months:auth.user.user_metadata.months;
+      window.location.assign(durations.includes(selected)?url.replace('#',`?bulan=${selected}#`):url);
     });
   }
   async function change(site,status,plan) {
@@ -128,8 +135,14 @@ export default function Portal({domain,consoleMode=false,signup=false}) {
     await supabase.auth.signOut();
     location.reload();
   }
-  if (!sites) return <Auth {...{domain,consoleMode,signup,session,error,busy,submit,logout,pendingEmail,resend,resendAt,resent,confirmEmail,confirmed}} confirming={!!confirmationToken}/>;
-  return <Console {...{sites,events,page,change,busy,error,session,logout,domain}}
+  if (!sites) return <Auth {...{domain,consoleMode,signup,session,error,busy,submit,logout,pendingEmail,resend,resendAt,resent,confirmEmail,confirmed,months,setMonths,paymentsReady}} confirming={!!confirmationToken}/>;
+  return <Console {...{sites,events,page,change,busy,error,session,logout,domain,payments}}
+    billingAction={(action,body)=>perform(async()=>{
+      const {data}=await supabase.auth.getSession();
+      if (!data.session) throw new Error('Silakan masuk kembali.');
+      await request(action,data.session.access_token,body);
+      await load(data.session.access_token,page);
+    })}
     load={index=>perform(async()=>{
       const {data}=await supabase.auth.getSession();
       if (!data.session) throw new Error('Sesi berakhir. Silakan masuk kembali.');

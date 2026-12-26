@@ -7,7 +7,7 @@ import Landing from '@/apps/platform/Landing';
 
 export default async function Home() {
   const host=hostOf(headers());
-  if (host===base) return <Landing domain={base}/>;
+  if (host===base) return <Landing domain={base} paymentsReady={!!(process.env.TOKOPAY_MERCHANT_ID && process.env.TOKOPAY_SECRET)}/>;
   if (host===`console.${base}`) return <Portal domain={base} consoleMode/>;
   await website();
   return <Inbox/>;

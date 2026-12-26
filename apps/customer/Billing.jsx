@@ -1,0 +1,104 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {durations,price,rupiah,dateWIB,states} from '@/lib/billing';
+import styles from './Billing.module.css';
+
+export default function Billing({account,request}) {
+  const [data,setData]=useState(null);
+  const [error,setError]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [months,setMonths]=useState(1);
+  const [time,setTime]=useState(Date.now());
+  const pending=data?.invoices.find(row=>row.state==='pending');
+  const remaining=pending?Math.max(0,Math.ceil((Date.parse(pending.expires_at)-time)/1000)):0;
+  const end=data?.subscription.period_end;
+
+  useEffect(()=>{
+    const selected=Number(new URLSearchParams(location.search).get('bulan'));
+    if (durations.includes(selected)) setMonths(selected);
+    const controller=new AbortController();
+    request('/api/platform/billing',{signal:controller.signal}).then(setData).catch(e=>{
+      if (!controller.signal.aborted) setError(e.message);
+    });
+    return ()=>controller.abort();
+  },[request]);
+
+  useEffect(()=>{
+    if (!pending || busy) return;
+    let running=false;
+    const controller=new AbortController();
+    const tick=setInterval(()=>setTime(Date.now()),1000);
+    const poll=setInterval(async()=>{
+      if (running || document.hidden) return;
+      running=true;
+      try {
+        const next=await request('/api/platform/billing',{signal:controller.signal});
+        if (!controller.signal.aborted) {
+          setData(next);
+          if (!next.invoices.some(row=>row.state==='pending')) setError('');
+        }
+      } catch (e) { if (!controller.signal.aborted) setError(e.message); }
+      finally { running=false; }
+    },8000);
+    return ()=>{ controller.abort(); clearInterval(tick); clearInterval(poll); };
+  },[pending?.ref,request,busy]);
+
+  async function submit(action,body) {
+    setBusy(true); setError('');
+    try {
+      const next=await request('/api/platform/'+action,{method:'POST',body:JSON.stringify(body)});
+      setData(next);
+      if (action==='check-payment' && next.invoices.find(row=>row.ref===body.ref)?.state==='pending') setError('Pembayaran belum terkonfirmasi. Jika sudah membayar, tunggu dan jangan bayar ulang.');
+    } catch (e) { setError(e.message); }
+    finally { setBusy(false); }
+  }
+  const updated=data?.enabled && (!account.enabled || end!==account.periodEnd);
+  return <div className={styles.billing}>
+    {error && <div className="alert alert-warning" role="alert">{error}</div>}
+    {!data ? <p role="status">{error?'Muat ulang untuk mencoba kembali.':'Memuat langganan…'}</p>:<>
+      <section className={`tm-card ${styles.status}`}>
+        <div><h2>{data.enabled?`TMail ${data.subscription.plan.toUpperCase()} aktif`:end?'Masa aktif habis':'Aktifkan TMail Pro'}</h2>
+          <p>{end?`${data.enabled?'Aktif hingga':'Berakhir pada'} ${dateWIB(end)}`:data.enabled?'Akses lama tanpa batas waktu. Tidak perlu membayar.':'Email sudah terverifikasi. Selesaikan pembayaran untuk membuka dashboard.'}</p>
+        </div>
+        {updated && <a className="tm-primary" href="/admin">Buka dashboard <i className="bi bi-arrow-right"/></a>}
+      </section>
+      {!data.enabled && <p>Selama belum aktif, inbox, email masuk, domain, dan API dijeda. Anda tetap dapat membayar atau melihat riwayat di sini.</p>}
+      {pending ? <section className={`tm-card ${styles.payment}`}>
+        <div><h2>Bayar dengan QRIS</h2><p>TMail Pro · {pending.months} bulan</p>
+          {pending.total && <><p>Paket {rupiah(pending.amount)} · Biaya {rupiah(pending.total-pending.amount)}</p><strong>{rupiah(pending.total)}</strong></>}
+          <p>Referensi: {pending.ref}</p>
+          <p>Scan sekali dengan aplikasi bank atau dompet digital. Pastikan totalnya sesuai. Halaman ini memeriksa pembayaran secara otomatis.</p>
+          <button className="tm-secondary" disabled={busy} onClick={()=>submit('check-payment',{ref:pending.ref})}>Cek pembayaran</button>
+        </div>
+        {remaining>0 && pending.qr_url ? <div className="text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={pending.qr_url} alt="QRIS untuk pembayaran TMail" referrerPolicy="no-referrer"/>
+          <p>Sisa waktu {Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</p>
+          <a className="tm-primary" href={pending.pay_url} target="_blank" rel="noreferrer">Buka di Tokopay <i className="bi bi-box-arrow-up-right"/></a>
+        </div>:<p>{remaining?'Menyiapkan QRIS…':'Waktu pembayaran habis. Jangan pindai kode ini.'}</p>}
+      </section>:(!data.enabled || end) && !updated && <form className="tm-card p-4" onSubmit={e=>{
+        e.preventDefault();
+        submit('checkout',{months,phone:new FormData(e.currentTarget).get('phone')});
+      }}>
+        <h2>{data.enabled?'Perpanjang langganan':'Pilih durasi langganan'}</h2>
+        <p>25 domain khusus, alias email, inbox dengan PIN, dan akses API. Siapkan domain email sendiri.</p>
+        <div className={styles.options}>{durations.map(m=><button type="button" key={m} aria-pressed={months===m} onClick={()=>setMonths(m)}>
+          {m} bulan <strong>{rupiah(price(m))}</strong></button>)}</div>
+        <p>{data.enabled?'Sisa masa aktif tetap dihitung. ':''}Bayar satu kali, tanpa perpanjangan otomatis.</p>
+        {data.available?<><label htmlFor="phone" className="fw-bold mb-2">Nomor HP untuk Tokopay</label>
+          <input className="form-control mb-3" id="phone" name="phone" type="tel" autoComplete="tel" pattern="(08|[+]?628)[0-9]{7,12}" placeholder="081234567890" required/>
+          <button className="tm-primary" disabled={busy}>{busy?'Membuat tagihan…':`Buat QRIS · ${rupiah(price(months))}`}</button>
+        </>:<div className="alert alert-warning mb-0">QRIS belum tersedia. Untuk aktivasi manual, hubungi pengelola TMail dan sebutkan website <b>{location.hostname}</b> serta durasi <b>{months} bulan ({rupiah(price(months))})</b>.</div>}
+      </form>}
+      <section className="tm-card p-4"><h2>Riwayat pembayaran</h2>
+        {!data.invoices.length && <p>Belum ada tagihan.</p>}
+        {data.invoices.map(row=><article key={row.ref} className={styles.row}>
+          <div><b>{row.months} bulan · {rupiah(row.total||row.amount)}</b><small>{row.ref} · {dateWIB(row.created_at)}</small>
+            {row.valid_until && <small>Masa aktif setelah transaksi: {dateWIB(row.valid_until)}</small>}</div>
+          <span>{states[row.state]}</span>
+          {row.state==='expired' && <button className="tm-secondary" disabled={busy||!data.available} onClick={()=>submit('check-payment',{ref:row.ref})}>Sudah bayar? Cek</button>}
+        </article>)}
+      </section>
+    </>}
+  </div>;
+}

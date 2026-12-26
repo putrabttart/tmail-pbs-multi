@@ -46,6 +46,9 @@ async function run(){
       const id=row.data.id;
       const ticket=new URL(url).hash.slice(1);
       const {cookie}=await call(domain,'/api/platform/exchange',{ticket});
+      assert.equal((await call(domain,'/api/platform/billing',null,{cookie})).enabled,false);
+      await call(domain,'/api/admin/stats',null,{cookie},403);
+      await pg.query("update public.subscriptions set plan='free',status='active',period_end=null where tenant_id=$1",[id]);
       if (letter==='a' && process.env.QA_BROWSER) {
         require('node:child_process').execFileSync(process.execPath,[process.env.QA_BROWSER,`http://${domain}:${port}/`,'--script','./scripts/ui-qa.mjs'],{stdio:'inherit',env:{...process.env,QA_COOKIE:cookie}});
       }

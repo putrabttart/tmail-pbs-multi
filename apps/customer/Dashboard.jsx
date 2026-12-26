@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Workspace } from '../Workspace';
+import Billing from './Billing';
+import {dateWIB} from '@/lib/billing';
 import { useRouter } from 'next/navigation';
 import AdminMessageModal from '@/app/admin/AdminMessageModal';
 import AdminAppearanceSection from '@/app/admin/components/AdminAppearanceSection';
@@ -34,6 +36,7 @@ export default function AdminPage() {
   const [accessToken, setAccessToken] = useState('');
   const [userEmail, setUserEmail] = useState('');
   const [sessionChecked, setSessionChecked] = useState(false);
+  const [accountInfo,setAccountInfo]=useState(null);
   const [sessionError,setSessionError] = useState('');
 
   const [stats, setStats] = useState(null);
@@ -99,8 +102,10 @@ export default function AdminPage() {
       if (response.status===401) return router.replace('/admin/login');
       if (!response.ok) throw new Error('Sesi tidak dapat diperiksa');
       const account = await response.json();
-      if (!account.enabled) return setSessionError('Website ditangguhkan. Hubungi operator.');
-      setAccessToken('session');
+      if (account.suspended) return setSessionError('Website ditangguhkan. Hubungi operator.');
+      setAccountInfo(account);
+      if (!account.enabled || location.hash==='#langganan') setSection('billing');
+      if (account.enabled) setAccessToken('session');
       setUserEmail(account.email);
       setStatus('connected');
       setSessionChecked(true);
@@ -698,7 +703,14 @@ export default function AdminPage() {
     }
   }
 
-  const navItems = [
+  useEffect(()=>{
+    if (!accountInfo?.enabled || !accountInfo.periodEnd) return;
+    const timer=setTimeout(()=>location.reload(),Math.min(2147483647,Math.max(0,Date.parse(accountInfo.periodEnd)-Date.now()+1000)));
+    return ()=>clearTimeout(timer);
+  },[accountInfo]);
+
+  const billingMenu={key:'billing',icon:'bi-credit-card',label:'Langganan',group:'Akun'};
+  const navItems = !accountInfo?.enabled ? [billingMenu] : [
     { group:'Ruang kerja', key: 'overview', icon: 'bi-grid', label: 'Ringkasan' },
     { key: 'aliases', icon: 'bi-at', label: 'Alias' },
     { key: 'inbox', icon: 'bi-inboxes', label: 'Kotak Masuk' },
@@ -707,6 +719,7 @@ export default function AdminPage() {
     { key: 'api-keys', icon: 'bi-key', label: 'Kunci API' },
     { key: 'security', icon: 'bi-shield-lock', label: 'Keamanan' },
     { key: 'tampilan', icon: 'bi-palette', label: 'Tampilan' },
+    billingMenu,
   ];
 
   if (!sessionChecked) {
@@ -725,7 +738,7 @@ export default function AdminPage() {
   const current = navItems.find(item=>item.key===section);
   return (
     <Workspace items={navItems} section={section} setSection={setSection} email={userEmail}
-      logout={handleLogout} refresh={loadAll} busy={loading}>
+      logout={handleLogout} refresh={section==='billing'?()=>location.reload():loadAll} busy={loading}>
       <div className="tm-customer" data-theme={activeTheme} style={{
         '--admin-page-bg': adminTheme.pageBg,
         '--admin-card-bg': adminTheme.cardBg,
@@ -739,6 +752,11 @@ export default function AdminPage() {
             <i className="bi bi-plus-lg"/>{activeDomains.length?'Buat alias':'Tambah domain'}</button>}
         </div>
         {status==='disconnected' && <div className="alert alert-warning" role="alert">Data tidak dapat dimuat. Gunakan tombol Muat ulang untuk mencoba lagi.</div>}
+        {section==='billing' && <Billing account={accountInfo} request={fetchWithAdmin}/>}
+        {section==='overview' && <div className="tm-card p-3 mb-3 d-flex align-items-center justify-content-between gap-3 flex-wrap">
+          <strong><i className="bi bi-gem me-2"/> {accountInfo.plan.toUpperCase()} · {accountInfo.periodEnd?`Aktif hingga ${dateWIB(accountInfo.periodEnd)}`:'Akses lama tanpa batas waktu'}</strong>
+          <button className="tm-secondary" onClick={()=>setSection('billing')}>Langganan <i className="bi bi-arrow-right"/></button>
+        </div>}
         {section === 'overview' && (
           <AdminOverviewSection
             activeDomains={activeDomains}

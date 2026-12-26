@@ -1,29 +1,44 @@
 import { useState } from 'react';
 import { Workspace } from '../Workspace';
+import {dateWIB,rupiah,states,durations} from '@/lib/billing';
 
 const menu=[
   {key:'sites',label:'Website',icon:'bi-window-stack',group:'Platform'},
   {key:'domains',label:'Domain',icon:'bi-globe2'},
+  {key:'payments',label:'Pembayaran',icon:'bi-credit-card'},
   {key:'history',label:'Riwayat aktivitas',icon:'bi-clock-history',group:'Pemantauan'}
 ];
 
-export default function Console({sites,events,page,load,change,busy,error,session,logout,domain}) {
+export default function Console({sites,events,page,load,change,busy,error,session,logout,domain,payments,billingAction}) {
   const [section,setSection]=useState('sites');
   const [query,setQuery]=useState('');
   const [filter,setFilter]=useState('');
   const term=query.trim().toLowerCase();
-  const matchingSites=sites.filter(site=>!filter||site.status===filter||site.plan===filter);
+  const active=s=>s.status==='active' && s.billing_status!=='expired' && (!s.periodEnd || Date.parse(s.periodEnd)>Date.now());
+  const matchingSites=sites.filter(site=>!filter||(filter==='active'?active(site):site.status===filter||site.plan===filter));
   const matches=(...values)=>values.some(value=>value?.toLowerCase().includes(term));
   const visible=matchingSites.filter(site=>matches(`${site.slug}.${domain}`,site.email,...site.domains.map(d=>d.name)));
   const domains=matchingSites.flatMap(site=>site.domains.filter(d=>matches(d.name,site.slug,site.email)).map(d=>({...d,site})));
   const history=section==='history';
   const showSites=section==='sites';
-  const metrics=[['Website','bi-window-stack',sites.length],['Aktif','bi-check-circle',sites.filter(s=>s.status==='active').length],['Paket Pro','bi-gem',sites.filter(s=>s.plan==='pro').length],['Domain khusus','bi-globe2',sites.reduce((n,s)=>n+s.domains.length,0)]];
+  const invoices=section==='payments';
+  const metrics=[['Website','bi-window-stack',sites.length],['Aktif','bi-check-circle',sites.filter(active).length],['Paket Pro','bi-gem',sites.filter(s=>s.plan==='pro').length],['Domain khusus','bi-globe2',sites.reduce((n,s)=>n+s.domains.length,0)]];
   return <Workspace admin items={menu} section={section} setSection={setSection} email={session.user.email} logout={logout} refresh={()=>load(page)} busy={busy}>
-    <div className="tm-heading"><div><h1>{history?'Riwayat aktivitas':showSites?'Kelola website':'Domain pelanggan'}</h1>
-      <p>{history?'Hingga 20 perubahan terakhir.':showSites?'Pantau aktivitas website dan kelola akses pelanggan.':'Periksa progres aktivasi dan kendala DNS pelanggan.'}</p></div></div>
+    <div className="tm-heading"><div><h1>{invoices?'Pembayaran':history?'Riwayat aktivitas':showSites?'Kelola website':'Domain pelanggan'}</h1>
+      <p>{invoices?'Pantau tagihan dan periksa transaksi ke Tokopay.':history?'Hingga 20 perubahan terakhir.':showSites?'Pantau aktivitas website dan kelola akses pelanggan.':'Periksa progres aktivasi dan kendala DNS pelanggan.'}</p></div></div>
     {error && <div className="alert alert-warning" role="alert">{error}</div>}
-    {history ? <section className="tm-card">{events.length===0 && <p className="tm-empty">Belum ada perubahan.</p>}
+    {invoices ? <section className="tm-card p-3">
+      <h2 className="h5">Pembayaran QRIS</h2>
+      <p>Tokopay: {payments.available?'dikonfigurasi':'belum dikonfigurasi'} · Email: {payments.email?'dikonfigurasi':'belum dikonfigurasi'}</p>
+      {payments.orders.map(row=><article className="tm-event flex-wrap" key={row.ref}>
+        <div className="text-break"><strong>{row.tenants.slug} · {row.months} bulan · {rupiah(row.total||row.amount)} · {states[row.state]}</strong>
+          <p>{row.ref} · {dateWIB(row.created_at)} {row.trx}</p>
+          {row.valid_until && <small>Aktif hingga {dateWIB(row.valid_until)}</small>}</div>
+        {['pending','expired'].includes(row.state) && <button className="tm-secondary" disabled={busy||!payments.available} onClick={()=>billingAction('reconcile',{ref:row.ref})}>Cek Tokopay</button>}
+      </article>)}
+      {!payments.orders.length && <p>Belum ada tagihan di halaman ini.</p>}
+      <div className="tm-pages"><button className="tm-secondary" disabled={busy||!page} onClick={()=>load(page-1)}>Sebelumnya</button>Halaman {page+1}<button className="tm-secondary" disabled={busy||payments.orders.length<50} onClick={()=>load(page+1)}>Berikutnya</button></div>
+    </section>:history ? <section className="tm-card">{events.length===0 && <p className="tm-empty">Belum ada perubahan.</p>}
       {events.map(e=><article className="tm-event" key={e.id}><i className="bi bi-clock-history"/><div><strong>{e.action==='manage'?'Perubahan website':e.action}</strong>
         <p>{sites.find(s=>s.id===e.tenant_id)?.slug||e.tenant_id} · {Object.entries(e.detail||{}).map(([k,v])=>`${k}: ${typeof v==='object'?JSON.stringify(v):v}`).join(' · ')}</p></div>
         <small>{new Date(e.created_at).toLocaleString('id-ID')}</small></article>)}
@@ -39,8 +54,14 @@ export default function Console({sites,events,page,load,change,busy,error,sessio
           <tbody>{showSites?visible.map(s=><tr key={s.id}><td><a href={s.url} target="_blank" rel="noreferrer">{s.slug}.{domain} <i className="bi bi-arrow-up-right"/></a><small>{s.email}</small></td>
             <td>{s.domains.length?s.domains.map(d=><div key={d.name}>{d.name}<small>{d.last_error||d.step}</small></div>):'—'}</td>
             <td>{s.aliases} alias<small>{s.messages} pesan</small></td>
-            <td><select aria-label={`Paket ${s.slug}`} className="form-select" value={s.plan} disabled={busy} onChange={e=>change(s,s.status,e.target.value)}><option value="free">Free</option><option value="pro">Pro</option></select></td>
-            <td><span className={'tm-state '+(s.status==='active'?'':'paused')}>{s.status==='active'?'Aktif':'Ditangguhkan'}</span></td>
+            <td>{s.periodEnd || s.billing_status==='expired'?'Pro':<select aria-label={`Paket ${s.slug}`} className="form-select" value={s.plan} disabled={busy} onChange={e=>change(s,s.status,e.target.value)}><option value="free">Free</option><option value="pro">Pro</option></select>}</td>
+            <td><span className={'tm-state '+(active(s)?'':'paused')}>{s.status!=='active'?'Ditangguhkan':active(s)?'Aktif':s.periodEnd?'Kedaluwarsa':'Belum bayar'}</span>
+              <small>{s.periodEnd?dateWIB(s.periodEnd):s.billing_status==='active'?'Akses lama':''}</small>
+              {(s.periodEnd || s.billing_status==='expired') && <select className="form-select mt-2" value="" disabled={busy} aria-label={`Tambah masa aktif ${s.slug}`} onChange={e=>{
+                const months=Number(e.target.value);
+                if (window.confirm(`Tambahkan ${months} bulan Pro secara manual untuk ${s.slug} tanpa transaksi QRIS?`)) billingAction('grant',{id:s.id,months});
+              }}><option value="" disabled>Tambah masa aktif</option>{durations.map(m=><option key={m} value={m}>{m} bulan</option>)}</select>}
+            </td>
             <td><button className="tm-secondary" disabled={busy} onClick={()=>change(s,s.status==='active'?'suspended':'active',s.plan)}>{s.status==='active'?'Tangguhkan':'Aktifkan'}</button></td>
           </tr>):domains.map(d=><tr key={d.name}><td>{d.name}</td><td><a href={d.site.url}>{d.site.slug}</a></td><td>{d.step}</td><td>{d.last_error||'—'}</td></tr>)}</tbody>
         </table></div>

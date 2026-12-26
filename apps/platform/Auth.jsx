@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Brand } from '../Workspace';
+import { durations,price,rupiah } from '@/lib/billing';
 
 function MailArt() {
   return <svg className="tm-art" viewBox="0 0 490 318" aria-hidden="true">
@@ -50,11 +51,11 @@ function Confirmation({pendingEmail,resend,resendAt,resent,error,busy}) {
   </div>;
 }
 
-export default function Auth({domain,consoleMode,signup,session,error,busy,submit,logout,...confirmation}) {
+export default function Auth({domain,consoleMode,signup,session,error,busy,submit,logout,months,setMonths,paymentsReady,...confirmation}) {
   const [shown,setShown]=useState(false);
   const title=consoleMode?'Konsol super admin':confirmation.confirmed?'Email berhasil dikonfirmasi':session?'Lanjut ke dashboard':signup?'Buat akun':'Selamat datang kembali';
   return <div className="tm-auth">
-    <header><Brand/>{session?<button className="tm-secondary" onClick={logout}>Keluar</button>:consoleMode?<span><i className="bi bi-shield-lock me-2"/>Super Admin</span>:<div>{signup?'Sudah punya akun?':'Belum punya akun?'} <a className="tm-secondary" href={signup?'/login':'/register'}>{signup?'Masuk':'Daftar gratis'} <i className="bi bi-arrow-up-right"/></a></div>}</header>
+    <header><Brand/>{session?<button className="tm-secondary" onClick={logout}>Keluar</button>:consoleMode?<span><i className="bi bi-shield-lock me-2"/>Super Admin</span>:<div>{signup?'Sudah punya akun?':'Belum punya akun?'} <a className="tm-secondary" href={signup?'/login':'/register'}>{signup?'Masuk':'Daftar'} <i className="bi bi-arrow-up-right"/></a></div>}</header>
     <main>
       <section className="tm-intro">
         <MailArt/>
@@ -71,7 +72,11 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
           <button type="button" className="tm-primary" disabled={busy} onClick={confirmation.confirmEmail}>{busy?'Mengonfirmasi…':'Konfirmasi dan masuk'}</button>
         </div> : confirmation.pendingEmail && !session ? <Confirmation {...confirmation} error={error} busy={busy}/> : <form onSubmit={submit}>
           <h1>{title}</h1>
-          <p>{session?session.user.email:consoleMode?'Gunakan akun pengelola platform untuk masuk.':signup?'Mulai gratis tanpa kartu kredit. Satu akun untuk satu website.':'Masuk untuk mengelola website email Anda.'}</p>
+          <p>{session?session.user.email:consoleMode?'Gunakan akun pengelola platform untuk masuk.':!signup?'Masuk untuk mengelola website email Anda.':paymentsReady?'Verifikasi email dahulu, lalu bayar lewat QRIS di dashboard.':'QRIS belum tersedia. Setelah verifikasi email, hubungi pengelola TMail untuk aktivasi manual.'}</p>
+          {signup && !consoleMode && <><label htmlFor="months">TMail Pro · Pilih durasi</label>
+            <select id="months" className="form-select" value={months} onChange={e=>setMonths(Number(e.target.value))}>
+              {durations.map(m=><option key={m} value={m}>{m} bulan · {rupiah(price(m))}</option>)}
+            </select></>}
           {error && <div className="alert alert-warning" role="alert">{error}</div>}
           {!session && <>
             <label htmlFor="email">Alamat email</label>
@@ -86,7 +91,7 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
             <small id="slug-help">{session?'Kosongkan jika sudah memiliki website. ':''}Gunakan 3–30 karakter, diawali huruf kecil. Boleh memakai angka dan tanda hubung di tengah.</small>
           </>}
           <button className="tm-primary" disabled={busy}>{busy?'Memproses…':signup&&!session?'Daftar dan buat website':consoleMode?'Masuk ke konsol':session?'Buka dashboard':'Masuk'}<i className="bi bi-arrow-right"/></button>
-          {!consoleMode && !session && <div className="tm-switch">{signup?'Sudah punya akun?':'Belum punya akun?'} <a href={signup?'/login':'/register'}>{signup?'Masuk':'Daftar gratis'}</a></div>}
+          {!consoleMode && !session && <div className="tm-switch">{signup?'Sudah punya akun?':'Belum punya akun?'} <a href={signup?'/login':'/register'}>{signup?'Masuk':'Daftar'}</a></div>}
         </form>}
       </section>
     </main>

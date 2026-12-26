@@ -9,11 +9,11 @@ export default function Exchange({login}) {
     started.current=true;
     const ticket=location.hash.slice(1);
     if (!ticket) return location.replace(login);
-    history.replaceState(null,'','/admin/login');
+    history.replaceState(null,'','/admin/login'+location.search);
     fetch('/api/platform/exchange',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ticket})})
       .then(async response=>{
         if (!response.ok) throw new Error((await response.json()).error);
-        location.replace('/admin');
+        location.replace('/admin'+location.search);
       }).catch(e=>setError(e.message));
   },[login]);
   return <main className="tm-loading">
