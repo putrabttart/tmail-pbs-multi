@@ -12,7 +12,7 @@ const benefits = [
 ];
 
 function InboxPreview({domain}) {
-  return <div className={styles.preview} aria-label="Contoh kotak masuk TMail">
+  return <div className={styles.preview} aria-label="Contoh kotak masuk Emailqu.ID">
     <div className={styles.orbit}/>
     <svg className={styles.flight} viewBox="0 0 560 450" aria-hidden="true">
       <path d="M18 288C-34 142 168 6 334 64C405 88 498 107 489 55C482 17 407 60 474 92L520 99" stroke="#55b7a3" strokeWidth="2" fill="none" strokeDasharray="6 7"/>
@@ -45,7 +45,7 @@ export default function Landing({domain,paymentsReady,offers}) {
 
   const steps = [
     ['Daftar dan pilih subdomain', `Gunakan email aktif untuk membuat akun. Pilih nama website, misalnya ruang.${domain}, lalu konfirmasikan akun lewat email.`],
-    paymentsReady?['Bayar lewat QRIS', 'Setelah verifikasi email, masuk ke dashboard. Periksa durasi dan total tagihan, lalu pindai QRIS. Paket aktif setelah pembayaran terkonfirmasi.']:['Aktifkan langganan', 'Setelah verifikasi email, hubungi pengelola TMail untuk mengaktifkan paket yang dipilih.'],
+    paymentsReady?['Bayar lewat QRIS', 'Setelah verifikasi email, masuk ke dashboard. Periksa durasi dan total tagihan, lalu pindai QRIS. Paket aktif setelah pembayaran terkonfirmasi.']:['Aktifkan langganan', 'Setelah verifikasi email, hubungi pengelola Emailqu.ID untuk mengaktifkan paket yang dipilih.'],
     ['Hubungkan domain email', 'Buka menu Domain dan tambahkan domain khusus untuk email. Ikuti panduan DNS sampai domain aktif, lalu buka website Anda.'],
     ['Pilih alamat sementara', 'Ketik nama alias atau gunakan nama acak yang tersedia. Pilih domain yang sudah aktif untuk melengkapi alamat email.'],
     ['Salin alamat dan terima pesan', 'Klik “Salin Alamat” dan tempel di layanan yang Anda coba. Kembali ke inbox alias yang sama untuk membaca pesan atau menyalin kode verifikasi.'],
@@ -62,18 +62,18 @@ export default function Landing({domain,paymentsReady,offers}) {
           <div className={styles.copy}>
             <span className={styles.tag}><i className="bi bi-envelope-paper"/> Platform email sementara</span>
             <h1>Website email sementara <em>Anda sendiri.</em></h1>
-            <p>Dengan TMail, Anda bisa membuat alias email, menerima kode verifikasi, dan membaca pesan di satu tempat tanpa memakai alamat email pribadi.</p>
+            <p>Dengan Emailqu.ID, Anda bisa membuat alias email, menerima kode verifikasi, dan membaca pesan di satu tempat tanpa memakai alamat email pribadi.</p>
             <div className={styles.actions}><a className="tm-primary" href="#harga">Lihat paket <i className="bi bi-arrow-right"/></a><a className="tm-secondary" href="#panduan"><i className="bi bi-book"/> Panduan penggunaan</a></div>
           </div>
           <InboxPreview domain={domain}/>
         </div>
       </section>
       <section className={`${styles.wrap} ${styles.features}`} id="fitur">
-        <h2>Kenapa menggunakan TMail?</h2>
+        <h2>Kenapa menggunakan Emailqu.ID?</h2>
         <div>{benefits.map(([icon,title,text])=><article key={icon}><i className={`bi bi-${icon}`}/><h3>{title}</h3><p>{text}</p></article>)}</div>
       </section>
       <section className={`${styles.wrap} ${styles.pricing}`} id="harga">
-        <h2>Pilih masa aktif TMail Pro</h2>
+        <h2>Pilih masa aktif Emailqu.ID Pro</h2>
         <p>Harga untuk seluruh masa aktif. Semua paket mendapatkan fitur Pro yang sama.</p>
         <div>{offers.map(({months,name,amount},index)=><article key={months}>
           <h3>{name}</h3><strong>{rupiah(amount)}</strong>
@@ -81,10 +81,10 @@ export default function Landing({domain,paymentsReady,offers}) {
           <ul>{['Satu website dengan subdomain sendiri','Hingga 25 domain khusus','Inbox, alias, dan perlindungan PIN','Kunci API untuk integrasi'].map(text=><li key={text}><i className="bi bi-check-lg"/>{text}</li>)}</ul>
           <a className={index===Math.floor(offers.length/2)?'tm-primary':'tm-secondary'} href={`/register?bulan=${months}`}>Pilih {months} bulan <i className="bi bi-arrow-right"/></a>
         </article>)}</div>
-        <p>{paymentsReady?'Bayar sekali lewat QRIS setelah verifikasi email. Biaya transaksi, jika ada, ditampilkan sebelum pembayaran.':'Pembayaran QRIS belum tersedia. Aktivasi dilakukan secara manual oleh pengelola TMail.'} Tidak ada debit otomatis. Domain email disediakan sendiri.</p>
+        <p>{paymentsReady?'Bayar sekali lewat QRIS setelah verifikasi email. Total akhir ditampilkan sebelum pembayaran.':'Pembayaran QRIS belum tersedia. Aktivasi dilakukan secara manual oleh pengelola Emailqu.ID.'} Tidak ada debit otomatis. Domain email disediakan sendiri.</p>
       </section>
       <section className={`${styles.wrap} ${styles.guide}`} id="panduan">
-        <div><h2>Cara menggunakan TMail</h2><p>Dari membuat website hingga membaca pesan pertama.</p><a href="#harga" className="tm-primary">Pilih paket <i className="bi bi-arrow-right"/></a></div>
+        <div><h2>Cara menggunakan Emailqu.ID</h2><p>Dari membuat website hingga membaca pesan pertama.</p><a href="#harga" className="tm-primary">Pilih paket <i className="bi bi-arrow-right"/></a></div>
         <ol>{steps.map(([title,text],index)=><li key={title}><span>{index+1}</span><div><h3>{title}</h3><p>{text}</p></div></li>)}</ol>
       </section>
       <section className={`${styles.wrap} ${styles.faq}`} id="faq">

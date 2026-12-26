@@ -23,35 +23,38 @@ async function ownerSite(request,host) {
 
 export async function GET(request,{params}) {
   try {
+    const {action}=await params;
     const host = hostOf(request.headers);
-    if (params.action==='config' && [base,`console.${base}`].includes(host)) return json({base,console:host!==base});
-    if (params.action==='domain-probe') {
+    if (action==='config' && [base,`console.${base}`].includes(host)) return json({base,console:host!==base});
+    if (action==='domain-probe') {
       const row=await result(platform().from('app_domains').select('verification').eq('name',host).not('verified_at','is',null).maybeSingle());
       if (!row) throw new HttpError(404,'Domain tidak ditemukan');
       return json({proof:row.verification});
     }
-    if (params.action==='me' || params.action==='billing') {
+    if (action==='me' || action==='billing') {
       const site=await ownerSite(request,host);
       const info = await result(platform().from('site_directory').select('email,plan,domain_limit').eq('id',site.id).single());
-      if (params.action==='billing') return json(await ownerBilling(site));
+      if (action==='billing') return json(await ownerBilling(site));
       return json({...info,enabled:site.enabled,suspended:site.status!=='active',periodEnd:site.subscriptions.period_end,checkout:site.subscriptions.status==='expired'||!!site.subscriptions.period_end});
     }
-    if (!['sites','payments'].includes(params.action)) throw new HttpError(404,'Tidak ditemukan');
+    if (!['sites','payments'].includes(action)) throw new HttpError(404,'Tidak ditemukan');
     await superAdmin(request);
-    const page = Math.max(0,parseInt(request.nextUrl.searchParams.get('page'),10)||0);
-    if (params.action==='payments') return json(await adminBilling(page));
+    const filters=request.nextUrl.searchParams;
+    const page=Math.min(100000,Math.max(0,parseInt(filters.get('page'),10)||0));
+    if (action==='payments') return json(await adminBilling(page,{search:filters.get('search'),state:filters.get('state')}));
     const [sites,events] = await Promise.all([
       result(platform().from('site_directory').select('*').order('created_at',{ascending:false}).range(page*50,page*50+49)),
       result(platform().from('platform_events').select('*').order('id',{ascending:false}).limit(20))
     ]);
-    const domains = sites.length?await result(platform().from('app_domains').select('tenant_id,name,step,last_error,active,web_ready').in('tenant_id',sites.map(site=>site.id))):[];
+    const domains = sites.length?await result(platform().from('app_domains').select('tenant_id,name,step,last_error,active,web_ready,ready_at').in('tenant_id',sites.map(site=>site.id))):[];
     const periods=sites.length?await result(platform().from('subscriptions').select('tenant_id,period_end').in('tenant_id',sites.map(s=>s.id))):[];
     return json({sites:sites.map(site=>({...site,periodEnd:periods.find(p=>p.tenant_id===site.id)?.period_end,url:origin(siteHost(site)),domains:domains.filter(d=>d.tenant_id===site.id)})),events,packages:await packages(true)});
   } catch(e) { return error(e); }
 }
 
-export async function POST(request,{params:{action}}) {
+export async function POST(request,{params}) {
   try {
+    const {action}=await params;
     const host = hostOf(request.headers);
     const db = platform();
     if (action==='tokopay') {

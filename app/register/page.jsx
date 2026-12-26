@@ -5,6 +5,6 @@ import Portal from '@tmail/platform';
 import { packages,paymentSettings } from '@/lib/server/billing';
 
 export default async function Register() {
-  if (hostOf(headers())!==base) redirect(origin()+'/register');
+  if (hostOf(await headers())!==base) redirect(origin()+'/register');
   return <Portal domain={base} signup offers={await packages()} paymentsReady={(await paymentSettings()).available}/>;
 }

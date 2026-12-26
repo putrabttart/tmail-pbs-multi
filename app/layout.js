@@ -5,7 +5,7 @@ import './globals.css';
 import './workspace.css';
 
 export const metadata = {
-  title: 'TMail · Email sementara',
+  title: 'Emailqu.ID · Email sementara',
   description: 'Kelola domain, alias, dan kotak masuk email sementara Anda.'
 };
 

@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabaseClient';
 
 function emailLimitMessage(error) {
   if (error.code==='over_email_send_rate_limit' || /email rate limit exceeded/i.test(error.message)) {
-    return 'Batas pengiriman email TMail tercapai. Periksa kotak masuk dan folder spam. Jika email belum ada, coba lagi dalam satu jam.';
+    return 'Batas pengiriman email Emailqu.ID tercapai. Periksa kotak masuk dan folder spam. Jika email belum ada, coba lagi dalam satu jam.';
   }
   if (error.status===429 || error.code==='over_request_rate_limit') {
     return 'Terlalu banyak permintaan. Tunggu beberapa menit sebelum mencoba lagi.';
@@ -22,6 +22,7 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
   const [events,setEvents]=useState([]);
   const [payments,setPayments]=useState(null);
   const [page,setPage]=useState(0);
+  const [paymentPage,setPaymentPage]=useState({page:0,search:'',state:''});
   const [session,setSession]=useState(null);
   const [pendingEmail,setPendingEmail]=useState('');
   const [confirmationToken,setConfirmationToken]=useState('');
@@ -34,8 +35,11 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
     if (!response.ok || !payload) throw new Error(payload?.error || 'Layanan tidak dapat dihubungi. Coba lagi.');
     return payload;
   }
+  function paymentQuery(filters) {
+    return `payments?${new URLSearchParams(filters)}`;
+  }
   async function load(token,index=0) {
-    const [data,billing]=await Promise.all([request(`sites?page=${index}`,token),request(`payments?page=${index}`,token)]);
+    const [data,billing]=await Promise.all([request(`sites?page=${index}`,token),request(paymentQuery(paymentPage),token)]);
     setPayments({...billing,packages:data.packages});
     setSites(data.sites); setEvents(data.events); setPage(index);
   }
@@ -103,7 +107,7 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
           const message=emailLimitMessage(error);
           if (message) throw new Error(message);
           if (error.message?.includes('Error sending confirmation email')) {
-            throw new Error('Email konfirmasi belum dapat dikirim. Coba lagi nanti atau hubungi pengelola TMail.');
+            throw new Error('Email konfirmasi belum dapat dikirim. Coba lagi nanti atau hubungi pengelola Emailqu.ID.');
           }
         }
         if (error?.code==='email_not_confirmed' || (signup && !error && !data.session)) {
@@ -135,7 +139,14 @@ export default function Portal({domain,consoleMode=false,signup=false,paymentsRe
     location.reload();
   }
   if (!sites) return <Auth {...{domain,consoleMode,signup,session,error,busy,submit,logout,pendingEmail,resend,resendAt,resent,confirmEmail,confirmed,months,setMonths,paymentsReady,offers}} confirming={!!confirmationToken}/>;
-  return <Console {...{sites,events,page,change,busy,error,session,logout,domain,payments}}
+  return <Console {...{sites,events,page,change,busy,error,session,logout,domain,payments,paymentPage}}
+    loadPayments={filters=>perform(async()=>{
+      const {data}=await supabase.auth.getSession();
+      if (!data.session) throw new Error('Sesi berakhir. Silakan masuk kembali.');
+      const billing=await request(paymentQuery(filters),data.session.access_token);
+      setPayments({...billing,packages:payments.packages});
+      setPaymentPage(filters);
+    })}
     billingAction={(action,body)=>perform(async()=>{
       const {data}=await supabase.auth.getSession();
       if (!data.session) throw new Error('Silakan masuk kembali.');

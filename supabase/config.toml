@@ -220,10 +220,10 @@ otp_expiry = 3600
 # user = "resend"
 # pass = "env(RESEND_API_KEY)"
 # admin_email = "no-reply@auth.selebungms.my.id"
-# sender_name = "TMail"
+# sender_name = "Emailqu.ID"
 
 [auth.email.template.confirmation]
-subject = "Konfirmasi alamat email Anda untuk TMail"
+subject = "Konfirmasi alamat email Anda untuk Emailqu.ID"
 content_path = "./supabase/templates/confirmation.html"
 
 # Uncomment to customize email template

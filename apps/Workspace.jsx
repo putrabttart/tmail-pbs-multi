@@ -2,11 +2,11 @@
 import { useEffect, useRef, useState } from 'react';
 
 export function Brand() {
-  return <a className="tm-brand" href="/" aria-label="TMail, beranda">
+  return <a className="tm-brand" href="/" aria-label="Emailqu.ID, beranda">
     <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
       <rect width="40" height="40" rx="12" fill="#008673"/>
       <path d="M7 12h26L20 22zM7 16l11 8v6H9q-2 0-2-2zm26 0L22 24v6h9q2 0 2-2z" fill="white"/>
-    </svg>TMail
+    </svg><span>Emailqu<span className="tm-brand-suffix">.ID</span></span>
   </a>;
 }
 
@@ -39,7 +39,7 @@ export function Workspace({admin=false,items,section,setSection,email,logout,ref
     };
   },[open]);
   useEffect(()=>{ window.scrollTo(0,0); },[section]);
-  useEffect(()=>{document.title=`${current} · ${role} TMail`;},[current,role]);
+  useEffect(()=>{document.title=`${current} · ${role} Emailqu.ID`;},[current,role]);
   return <div className="tm-work">
     {open && <button tabIndex={-1} aria-label="Tutup navigasi" className="tm-mask" onClick={closeMenu}/>}
     <aside id="workspace-sidebar" className={open?'tm-side expanded':'tm-side'}>
@@ -60,7 +60,7 @@ export function Workspace({admin=false,items,section,setSection,email,logout,ref
         {!admin && <a href="/" className="tm-secondary" target="_blank" rel="noreferrer">Buka website <i className="bi bi-box-arrow-up-right"/></a>}</div>
       </header>
       <main className="tm-main">{children}</main>
-      <footer className="tm-foot"><span>© {new Date().getFullYear()} TMail</span><span>{admin?'Konsol platform':'Panel pelanggan'}</span></footer>
+      <footer className="tm-foot"><span>© {new Date().getFullYear()} Emailqu.ID</span><span>{admin?'Konsol platform':'Panel pelanggan'}</span></footer>
     </div>
   </div>;
 }

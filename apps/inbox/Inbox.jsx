@@ -1117,7 +1117,7 @@ export default function HomePage({ initialAlias = '' }) {
       )}
 
       <footer className="tm-foot" style={{color:t.textMuted}}>
-        <span>© {new Date().getFullYear()} TMail</span>
+        <span>© {new Date().getFullYear()} Emailqu.ID</span>
         {/* Notification permission button */}
         {notifPermission === 'default' && (
           <button

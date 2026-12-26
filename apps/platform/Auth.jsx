@@ -42,7 +42,7 @@ function Confirmation({pendingEmail,resend,resendAt,resent,error,busy}) {
   return <div className="tm-confirm">
     <i className="bi bi-envelope-check" aria-hidden="true"/>
     <h1>Periksa email Anda</h1>
-    <p>Untuk mengaktifkan akun, buka email dari TMail di <strong>{pendingEmail}</strong> lalu pilih tombol konfirmasi.</p>
+    <p>Untuk mengaktifkan akun, buka email dari Emailqu.ID di <strong>{pendingEmail}</strong> lalu pilih tombol konfirmasi.</p>
     <div className="tm-mail-tip">Belum menerima email? Periksa folder spam atau pastikan alamat email Anda benar.</div>
     {error && <div role="alert" className="alert alert-warning mt-3">{error}</div>}
     {resent && <div role="status" className="mt-3">Permintaan terkirim. Gunakan tautan terbaru di kotak masuk Anda.</div>}
@@ -59,21 +59,21 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
     <main>
       <section className="tm-intro">
         <MailArt/>
-        <h2>{consoleMode?'Kelola platform TMail.':signup?'Website email Anda sendiri.':'Satu tempat untuk semua alias.'}</h2>
+        <h2>{consoleMode?'Kelola platform Emailqu.ID.':signup?'Website email Anda sendiri.':'Satu tempat untuk semua alias.'}</h2>
         <p>{consoleMode?'Pantau website, atur paket pelanggan, dan tinjau riwayat perubahan.':'Atur domain, buat alias email sementara, dan baca pesan masuk dari satu dashboard.'}</p>
       </section>
       <section className="tm-formbox">
         {confirmation.confirming ? <div className="tm-confirm">
           <i className="bi bi-envelope-check" aria-hidden="true"/>
-          <h1>Aktifkan akun TMail</h1>
+          <h1>Aktifkan akun Emailqu.ID</h1>
           <p>Konfirmasikan alamat email Anda untuk melanjutkan ke pengaturan website.</p>
           {session && <p>Anda sedang masuk sebagai <strong>{session.user.email}</strong>. Konfirmasi akan beralih ke akun yang menerima tautan ini.</p>}
           {error && <div role="alert" className="alert alert-warning">{error}</div>}
           <button type="button" className="tm-primary" disabled={busy} onClick={confirmation.confirmEmail}>{busy?'Mengonfirmasi…':'Konfirmasi dan masuk'}</button>
         </div> : confirmation.pendingEmail && !session ? <Confirmation {...confirmation} error={error} busy={busy}/> : <form onSubmit={submit}>
           <h1>{title}</h1>
-          <p>{session?session.user.email:consoleMode?'Gunakan akun pengelola platform untuk masuk.':!signup?'Masuk untuk mengelola website email Anda.':paymentsReady?'Verifikasi email dahulu, lalu bayar lewat QRIS di dashboard.':'QRIS belum tersedia. Setelah verifikasi email, hubungi pengelola TMail untuk aktivasi manual.'}</p>
-          {signup && !consoleMode && <><label htmlFor="months">TMail Pro · Pilih durasi</label>
+          <p>{session?session.user.email:consoleMode?'Gunakan akun pengelola platform untuk masuk.':!signup?'Masuk untuk mengelola website email Anda.':paymentsReady?'Verifikasi email dahulu, lalu bayar lewat QRIS di dashboard.':'QRIS belum tersedia. Setelah verifikasi email, hubungi pengelola Emailqu.ID untuk aktivasi manual.'}</p>
+          {signup && !consoleMode && <><label htmlFor="months">Emailqu.ID Pro · Pilih durasi</label>
             <select id="months" className="form-select" value={months} onChange={e=>setMonths(Number(e.target.value))}>
               {offers.map(p=><option key={p.months} value={p.months}>{p.name} · {p.months} bulan · {rupiah(p.amount)}</option>)}
             </select></>}
@@ -95,6 +95,6 @@ export default function Auth({domain,consoleMode,signup,session,error,busy,submi
         </form>}
       </section>
     </main>
-    <footer className="tm-foot"><span>© {new Date().getFullYear()} TMail</span><span><i className="bi bi-globe2 me-2"/>Bahasa Indonesia</span></footer>
+    <footer className="tm-foot"><span>© {new Date().getFullYear()} Emailqu.ID</span><span><i className="bi bi-globe2 me-2"/>Bahasa Indonesia</span></footer>
   </div>;
 }

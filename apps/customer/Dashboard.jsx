@@ -1180,6 +1180,7 @@ export default function AdminPage() {
             loading={loading}
             newDomain={newDomain}
             onAddDomain={handleAddDomain}
+            onAliases={()=>setSection('aliases')}
             onRemoveDomain={removeDomain}
             onToggleDomain={toggleDomain}
             setNewDomain={setNewDomain}

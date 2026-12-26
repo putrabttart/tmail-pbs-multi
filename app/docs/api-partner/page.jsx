@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { Brand } from '@/apps/Workspace';
 
 export const metadata = {
-  title: 'Dokumentasi API Partner | TMail',
-  description: 'Dokumentasi publik API Partner TMail.'
+  title: 'Dokumentasi API Partner | Emailqu.ID',
+  description: 'Dokumentasi publik API Partner Emailqu.ID.'
 };
 
 const endpoints = [
@@ -175,7 +175,7 @@ export default function PartnerApiDocsPage() {
             <div className="col-12 col-lg-8">
               <p className="partner-docs-badge mb-3">
                 <i className="bi bi-key" />
-                TMail API Partner · v1
+                Emailqu.ID API Partner · v1
               </p>
               <h1 className="partner-docs-title">Dokumentasi API Partner</h1>
               <p className="partner-docs-lead">
@@ -283,7 +283,7 @@ export default function PartnerApiDocsPage() {
                       <pre className="partner-docs-code mb-0" style={{ fontSize: '0.8rem' }}><code>{`const res = await fetch('https://your-domain.com/api/v1/partner/aliases', {
   method: 'POST',
   headers: {
-    'x-api-key': process.env.PBS_API_KEY,
+        'x-api-key': process.env.EMAILQU_API_KEY,
     'content-type': 'application/json'
   },
   body: JSON.stringify({
@@ -324,7 +324,7 @@ $data = json_decode((string) $res->getBody(), true);`}</code></pre>
                     <div className="p-3 rounded-4 border bg-light h-100">
                       <div className="fw-bold mb-2">Go</div>
                       <pre className="partner-docs-code mb-0" style={{ fontSize: '0.8rem' }}><code>{`req, _ := http.NewRequest(http.MethodPost, "https://your-domain.com/api/v1/partner/aliases", strings.NewReader(body))
-req.Header.Set("x-api-key", os.Getenv("PBS_API_KEY"))
+req.Header.Set("x-api-key", os.Getenv("EMAILQU_API_KEY"))
 req.Header.Set("content-type", "application/json")
 
 resp, _ := http.DefaultClient.Do(req)
@@ -354,7 +354,7 @@ defer resp.Body.Close()`}</code></pre>
                       <div className="fw-bold text-danger mb-2">Salah</div>
                       <ul className="mb-0 ps-3 small">
                         <li>Mengirim <code>address</code> penuh dengan domain yang tidak aktif.</li>
-                        <li>Mengubah domain sendiri tanpa memastikan domain itu aktif di TMail.</li>
+                        <li>Mengubah domain sendiri tanpa memastikan domain itu aktif di Emailqu.ID.</li>
                         <li>Menganggap semua domain bebas jika API key dibatasi domain.</li>
                         <li>Menebak format OTP tanpa membaca response dari server.</li>
                       </ul>
@@ -384,7 +384,7 @@ defer resp.Body.Close()`}</code></pre>
               <div className="partner-docs-section">
                 <div className="partner-docs-kicker">Contoh 2</div>
                 <h3 className="h5 mb-3">Ambil OTP</h3>
-                <pre className="partner-docs-code"><code>{`GET /api/v1/partner/otp?alias=demo123@pbsmailer.tech&waitSeconds=20`}</code></pre>
+                        <pre className="partner-docs-code"><code>{`GET /api/v1/partner/otp?alias=demo123@contoh.id&waitSeconds=20`}</code></pre>
                 <p className="small text-secondary mb-0">
                   Parameter <code>waitSeconds</code> bersifat opsional. Jika diisi, API akan polling sampai kode ditemukan atau batas waktu habis.
                 </p>
@@ -418,7 +418,7 @@ defer resp.Body.Close()`}</code></pre>
         </div>
       </section>
       </main>
-      <footer className="tm-foot"><span>© {new Date().getFullYear()} TMail</span><span>Dokumentasi API Partner</span></footer>
+      <footer className="tm-foot"><span>© {new Date().getFullYear()} Emailqu.ID</span><span>Dokumentasi API Partner</span></footer>
     </div>
   );
 }
