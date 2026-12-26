@@ -4,6 +4,7 @@ import { platform, user, superAdmin, base, local, hostOf, origin, siteHost, dige
 import { processQueue } from '@/lib/server/domains';
 import { adminBilling,callback,checkout,maintainBilling,ownerBilling,verifyOrder } from '@/lib/server/billing';
 import { packages,savePackage } from '@/lib/server/billing';
+import { configured, MerchantAccessError, verifyMerchant } from '@/lib/server/tokopay.mjs';
 
 export const dynamic = 'force-dynamic';
 const token = () => randomBytes(32).toString('hex');
@@ -58,8 +59,18 @@ export async function POST(request,{params:{action}}) {
       await callback(await request.json().catch(()=>null));
       return json({status:true});
     }
-    if (action==='cron' || action==='billing-cron') {
+    if (action==='cron' || action==='billing-cron' || action==='verify-merchant') {
       if (host!==base || !process.env.CRON_SECRET || request.headers.get('authorization')!==`Bearer ${process.env.CRON_SECRET}`) throw new HttpError(403,'Ditolak');
+      if (action==='verify-merchant') {
+        await limit('tokopay:merchant',4);
+        if (!configured()) return json({merchant:'missing'});
+        try {
+          await verifyMerchant();
+          return json({merchant:'verified'});
+        } catch (e) {
+          return json({merchant:e instanceof MerchantAccessError?'denied':'unavailable'});
+        }
+      }
       return json(action==='cron'?await processQueue():await maintainBilling());
     }
     if (request.headers.get('origin')!==origin(host) || !request.headers.get('content-type')?.startsWith('application/json')) throw new HttpError(403,'Origin tidak sesuai');

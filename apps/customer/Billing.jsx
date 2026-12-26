@@ -74,11 +74,11 @@ export default function Billing({account,request}) {
           <p>Scan sekali dengan aplikasi bank atau dompet digital. Pastikan totalnya sesuai. Halaman ini memeriksa pembayaran secara otomatis.</p>
           <button className="tm-secondary" disabled={busy} onClick={()=>submit('check-payment',{ref:pending.ref})}>Cek pembayaran</button>
         </div>
-        {remaining>0 && pending.qr_url ? <div className="text-center">
+        {remaining>0 && (pending.qr_url || pending.pay_url) ? <div className="text-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={pending.qr_url} alt="QRIS untuk pembayaran TMail" referrerPolicy="no-referrer"/>
+          {pending.qr_url?<img src={pending.qr_url} alt="QRIS untuk pembayaran TMail" referrerPolicy="no-referrer"/>:<p>Buka halaman Tokopay untuk melihat kode QRIS.</p>}
           <p>Sisa waktu {Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</p>
-          <a className="tm-primary" href={pending.pay_url} target="_blank" rel="noreferrer">Buka di Tokopay <i className="bi bi-box-arrow-up-right"/></a>
+          {pending.pay_url && <a className="tm-primary" href={pending.pay_url} target="_blank" rel="noreferrer">Buka di Tokopay <i className="bi bi-box-arrow-up-right"/></a>}
         </div>:<p>{remaining?'Menyiapkan QRIS…':'Waktu pembayaran habis. Jangan pindai kode ini.'}</p>}
       </section>:(!data.enabled || end) && !updated && <form className="tm-card p-4" onSubmit={e=>{
         e.preventDefault();
